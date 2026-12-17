@@ -226,11 +226,28 @@ Glint is being built around a few core principles:
 
 ## Current Status
 
-Glint is currently in the planning and initial development stage.
+Phase 1 Django foundation and Phase 2 GitHub repository integration are implemented. The project model and GitHub metadata synchronization are available for local development and Django admin. Widget configuration and widget rendering are not implemented yet.
 
-The first milestone is the development of the embeddable project-support widget and the API that powers it.
+Repository metadata is synchronized on demand or when `last_synced_at` exceeds the configured refresh interval. Failures preserve the last successful stored metadata.
 
-Features described in this document represent the product roadmap and are not necessarily implemented yet.
+### Phase 2 configuration
+
+| Variable | Description | Default |
+|---|---|---|
+| `GITHUB_TOKEN` | Optional server-side GitHub API token | Empty |
+| `GITHUB_API_TIMEOUT` | GitHub request timeout in seconds | `10` |
+| `GITHUB_REFRESH_INTERVAL_MINUTES` | Cached metadata refresh interval | `60` |
+
+Never expose `GITHUB_TOKEN` to browser code. Tests use mocked GitHub HTTP responses and do not require a live GitHub connection.
+
+Run the Django foundation and Phase 2 tests with:
+
+```text
+python manage.py check
+python manage.py test --settings=config.test_settings
+```
+
+PostgreSQL migrations require a running PostgreSQL server and a valid `DATABASE_URL`.
 
 ---
 
