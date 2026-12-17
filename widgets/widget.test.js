@@ -3,7 +3,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
-const widget = require("./widget.js");
+const widget = require("./static/widgets/widget.js");
 
 test("accepts a valid widget UUID", () => {
   assert.equal(
