@@ -93,7 +93,27 @@
     return null;
   }
 
-  function renderWidget(host, configuration, cssUrl) {
+  function sendEvent(apiBase, publicId, eventType) {
+    if (!isValidPublicId(publicId)) {
+      return;
+    }
+    var payload = JSON.stringify({
+      event_type: eventType,
+      origin: window.location.origin,
+    });
+    fetch(apiBase.replace(/\/$/, "") + "/api/v1/widgets/" + publicId + "/events/", {
+      method: "POST",
+      credentials: "omit",
+      keepalive: true,
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: payload,
+    }).catch(function () {});
+  }
+
+  function renderWidget(host, configuration, cssUrl, publicId, apiBase) {
     var theme = configuration.widget.theme === "dark" ? "dark" : "light";
     host.setAttribute("data-theme", theme);
     var shadow = host.shadowRoot || host.attachShadow({ mode: "open" });
@@ -140,6 +160,10 @@
       action.setAttribute("aria-disabled", "true");
     }
 
+    action.addEventListener("click", function () {
+      sendEvent(apiBase, publicId, "click");
+    });
+
     card.append(project, message, action);
     shadow.appendChild(card);
   }
@@ -178,7 +202,11 @@
         ) {
           throw new Error("Invalid widget configuration");
         }
-        renderWidget(host, configuration, cssUrl);
+        renderWidget(host, configuration, cssUrl, publicId, apiBase);
+        if (!host.__glintImpressionSent) {
+          host.__glintImpressionSent = true;
+          sendEvent(apiBase, publicId, "impression");
+        }
       })
       .catch(function () {
         createState(host, "light", "Glint widget unavailable.");

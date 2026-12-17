@@ -32,14 +32,8 @@ class WidgetConfig(models.Model):
         choices=Theme.choices,
         default=Theme.LIGHT,
     )
-    message = models.CharField(
-        max_length=255,
-        default="Enjoying this project?",
-    )
-    button_label = models.CharField(
-        max_length=80,
-        default="Star on GitHub",
-    )
+    message = models.CharField(max_length=255, default="Enjoying this project?")
+    button_label = models.CharField(max_length=80, default="Star on GitHub")
     show_star_count = models.BooleanField(default=True)
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -58,3 +52,32 @@ class WidgetConfig(models.Model):
 
     def __str__(self):
         return f"{self.project.name} ({self.public_id})"
+
+
+class WidgetEvent(models.Model):
+    class EventType(models.TextChoices):
+        IMPRESSION = "impression", "Impression"
+        CLICK = "click", "Click"
+
+    widget = models.ForeignKey(
+        WidgetConfig,
+        on_delete=models.CASCADE,
+        related_name="events",
+    )
+    event_type = models.CharField(
+        max_length=10,
+        choices=EventType.choices,
+    )
+    origin_domain = models.CharField(max_length=255)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [
+            models.Index(
+                fields=["widget", "created_at"],
+                name="widgets_wid_widget__43a140_idx",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.widget.public_id}: {self.event_type}"

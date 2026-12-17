@@ -1,10 +1,11 @@
 import uuid
 
 from django.core.exceptions import ValidationError
+from django.core.cache import cache
 from django.test import TestCase
 
 from projects.models import Project
-from widgets.models import WidgetConfig
+from widgets.models import WidgetConfig, WidgetEvent
 
 
 class WidgetConfigModelTests(TestCase):
@@ -107,3 +108,96 @@ class PublicWidgetConfigurationTests(TestCase):
         response = self.client.get("/api/v1/widgets/not-a-uuid/")
 
         self.assertEqual(response.status_code, 404)
+
+
+class WidgetEventTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.project = Project.objects.create(
+            name="Example Project",
+            slug="example-project",
+            repository_url="https://github.com/example/widget",
+        )
+        self.widget = WidgetConfig.objects.create(project=self.project)
+
+    def post_event(self, payload):
+        return self.client.post(
+            f"/api/v1/widgets/{self.widget.public_id}/events/",
+            payload,
+            content_type="application/json",
+        )
+
+    def test_impression_and_click_are_recorded(self):
+        for event_type in ("impression", "click"):
+            with self.subTest(event_type=event_type):
+                response = self.post_event(
+                    {
+                        "event_type": event_type,
+                        "origin": "https://Example.COM/some/path",
+                    }
+                )
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.json(), {"accepted": True})
+
+        self.assertEqual(
+            list(
+                WidgetEvent.objects.values_list("event_type", "origin_domain")
+            ),
+            [("impression", "example.com"), ("click", "example.com")],
+        )
+
+    def test_invalid_event_type_is_rejected(self):
+        response = self.post_event(
+            {"event_type": "star", "origin": "https://example.com"}
+        )
+
+        self.assertEqual(response.status_code, 400)
+
+    def test_invalid_origin_is_rejected(self):
+        response = self.post_event(
+            {"event_type": "impression", "origin": "not-a-url"}
+        )
+
+        self.assertEqual(response.status_code, 400)
+
+    def test_unknown_widget_returns_404(self):
+        response = self.client.post(
+            f"/api/v1/widgets/{uuid.uuid4()}/events/",
+            {"event_type": "impression", "origin": "https://example.com"},
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_inactive_widget_returns_404(self):
+        self.widget.is_active = False
+        self.widget.save()
+
+        response = self.post_event(
+            {"event_type": "impression", "origin": "https://example.com"}
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_oversized_request_is_rejected(self):
+        response = self.client.post(
+            f"/api/v1/widgets/{self.widget.public_id}/events/",
+            '{"event_type":"impression","origin":"https://example.com","extra":"' + ("x" * 3000) + '"}',
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 400)
+
+    def test_malformed_json_is_rejected(self):
+        response = self.client.post(
+            f"/api/v1/widgets/{self.widget.public_id}/events/",
+            '{"event_type"',
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 400)
+
+    def test_anonymous_user_cannot_read_analytics_endpoint(self):
+        response = self.client.get("/api/v1/widgets/events/")
+
+        self.assertIn(response.status_code, (404, 405))

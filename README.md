@@ -291,6 +291,14 @@ Floating:
 
 The loader retrieves configuration from `/api/v1/widgets/<public-id>/`, renders in Shadow DOM, and leaves the host page unaffected if the API or network request fails.
 
+Widget impressions and button clicks are sent to `POST /api/v1/widgets/<public-id>/events/` as lightweight, non-blocking requests. The request body accepts `event_type` (`impression` or `click`) and `origin`, for example:
+
+```json
+{"event_type":"impression","origin":"https://example.com"}
+```
+
+The server stores a normalized origin hostname, not a full URL or IP address. Analytics has no anonymous read endpoint and widget tracking failures do not affect rendering.
+
 Run the Django foundation and Phase 2 tests with:
 
 ```text
