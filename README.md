@@ -240,6 +240,57 @@ Repository metadata is synchronized on demand or when `last_synced_at` exceeds t
 
 Never expose `GITHUB_TOKEN` to browser code. Tests use mocked GitHub HTTP responses and do not require a live GitHub connection.
 
+### Phase 3 public widget API
+
+Retrieve an active widget configuration by public identifier:
+
+```text
+GET /api/v1/widgets/<public-id>/
+```
+
+Example response:
+
+```json
+{
+  "project": {
+    "name": "Example Project",
+    "repository_url": "https://github.com/example/widget",
+    "star_count": 42
+  },
+  "widget": {
+    "position": "inline",
+    "theme": "light",
+    "message": "Enjoying this project?",
+    "button_label": "Star on GitHub",
+    "show_star_count": true
+  }
+}
+```
+
+Unknown, inactive, invalid, and project-less widgets return `404`. The public response contains only repository display data and widget configuration; it does not expose internal IDs, secrets, or private configuration.
+
+### Widget embed
+
+Inline:
+
+```html
+<div data-glint-widget="PUBLIC_WIDGET_ID"></div>
+<script src="https://GLINT_HOST/static/widgets/widget.js" defer></script>
+```
+
+Floating:
+
+```html
+<script
+  src="https://GLINT_HOST/static/widgets/widget.js"
+  data-glint-id="PUBLIC_WIDGET_ID"
+  data-glint-position="floating"
+  defer
+></script>
+```
+
+The loader retrieves configuration from `/api/v1/widgets/<public-id>/`, renders in Shadow DOM, and leaves the host page unaffected if the API or network request fails.
+
 Run the Django foundation and Phase 2 tests with:
 
 ```text

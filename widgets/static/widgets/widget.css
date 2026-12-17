@@ -1,0 +1,94 @@
+:host {
+  --glint-bg: #ffffff;
+  --glint-text: #172033;
+  --glint-muted: #5d6678;
+  --glint-border: #d8dde7;
+  --glint-button: #2563eb;
+  --glint-button-text: #ffffff;
+  display: block;
+  max-width: 100%;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+:host([data-theme="dark"]) {
+  --glint-bg: #172033;
+  --glint-text: #f8fafc;
+  --glint-muted: #cbd5e1;
+  --glint-border: #475569;
+  --glint-button: #60a5fa;
+  --glint-button-text: #172033;
+}
+
+.glint-widget {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 420px;
+  padding: 16px;
+  border: 1px solid var(--glint-border);
+  border-radius: 12px;
+  background: var(--glint-bg);
+  color: var(--glint-text);
+  box-shadow: 0 8px 24px rgb(15 23 42 / 12%);
+}
+
+.glint-project {
+  margin: 0 0 4px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.glint-message {
+  margin: 0 0 12px;
+  color: var(--glint-muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.glint-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  box-sizing: border-box;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--glint-button);
+  color: var(--glint-button-text);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.glint-action:focus-visible {
+  outline: 3px solid #f59e0b;
+  outline-offset: 3px;
+}
+
+.glint-stars {
+  margin-left: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.glint-state {
+  margin: 0;
+  color: var(--glint-muted);
+  font-size: 14px;
+}
+
+@media (max-width: 480px) {
+  .glint-widget {
+    padding: 14px;
+  }
+
+  .glint-action {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    scroll-behavior: auto;
+  }
+}
