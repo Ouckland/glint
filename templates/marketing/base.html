@@ -1,0 +1,80 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080808">
+  <title>{% block title %}Glint{% endblock %}</title>
+  <meta name="description" content="{% block description %}Give your work its moment with Glint.{% endblock %}">
+  <link rel="icon" href="{% static 'glint/favicon.svg' %}" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'glint/site.css' %}">
+</head>
+<body>
+  <header class="site-header" data-header>
+    <div class="nav-shell">
+      <a class="brand" href="{% url 'home' %}" aria-label="Glint home">
+        <img class="brand-mark" src="{% static 'glint/glint-mark.svg' %}" alt="" aria-hidden="true">
+        <span>Glint</span>
+      </a>
+      <nav class="primary-nav" id="primary-navigation" aria-label="Primary navigation">
+        <a href="{% url 'home' %}#products"{% if active_nav == 'home' %} aria-current="page"{% endif %}>Product</a>
+        <a href="{% url 'widget' %}"{% if active_nav == 'widget' %} aria-current="page"{% endif %}>Widget</a>
+        <a href="{% url 'studio' %}"{% if active_nav == 'studio' %} aria-current="page"{% endif %}>Studio</a>
+        <a href="{% url 'community' %}"{% if active_nav == 'community' %} aria-current="page"{% endif %}>Community</a>
+        <div class="mobile-nav-actions">
+          <a href="https://github.com/Ouckland/glint" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+          {% if user.is_authenticated %}
+          <a href="{% url 'studio_app' %}">Open Studio</a>
+          {% else %}
+          <a href="{% url 'accounts:login' %}">Sign in</a>
+          <a href="{% url 'accounts:register' %}">Get started</a>
+          {% endif %}
+        </div>
+      </nav>
+      <div class="nav-actions">
+        <a class="nav-sign-in nav-github" href="https://github.com/Ouckland/glint" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+        {% if user.is_authenticated %}
+        <a class="nav-sign-in" href="{% url 'studio_app' %}">Studio</a>
+        <a class="button button-small button-light" href="{% url 'studio_app' %}">Open Studio</a>
+        {% else %}
+        <a class="nav-sign-in" href="{% url 'accounts:login' %}">Sign in</a>
+        <a class="button button-small button-light" href="{% url 'accounts:register' %}">Get started</a>
+        {% endif %}
+      </div>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-navigation">
+        <span></span><span></span>
+        <span class="sr-only">Toggle navigation</span>
+      </button>
+    </div>
+  </header>
+
+  <main>{% block content %}{% endblock %}</main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <a class="brand" href="{% url 'home' %}"><img class="brand-mark" src="{% static 'glint/glint-mark.svg' %}" alt="" aria-hidden="true"><span>Glint</span></a>
+        <p>Give your work<br>its moment.</p>
+      </div>
+      <div class="footer-links">
+        <nav aria-label="Product footer navigation">
+          <strong>Product</strong>
+          <a href="{% url 'widget' %}">Widget</a>
+          <a href="{% url 'studio' %}">Studio</a>
+          <a href="{% url 'community' %}">Community</a>
+        </nav>
+        <nav aria-label="Resources footer navigation">
+          <strong>Resources</strong>
+          <a href="https://github.com/Ouckland/glint" target="_blank" rel="noopener noreferrer">GitHub</a>
+        </nav>
+      </div>
+      <p class="footer-meta">© 2026 Glint</p>
+    </div>
+  </footer>
+  <script src="{% static 'glint/site.js' %}" defer></script>
+</body>
+</html>

@@ -1,7 +1,9 @@
 import uuid
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.db.models import Q
 
 from projects.github import (
     normalize_github_repository_url,
@@ -11,6 +13,13 @@ from projects.github import (
 
 class Project(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="owned_projects",
+    )
     name = models.CharField(max_length=255)
     slug = models.SlugField(max_length=255, unique=True)
     repository_url = models.URLField(max_length=500)
@@ -27,8 +36,14 @@ class Project(models.Model):
         constraints = [
             models.UniqueConstraint(
                 fields=["github_owner", "github_repo"],
-                name="unique_github_repository",
-            )
+                condition=Q(owner__isnull=True),
+                name="unique_legacy_github_repository",
+            ),
+            models.UniqueConstraint(
+                fields=["owner", "github_owner", "github_repo"],
+                condition=Q(owner__isnull=False),
+                name="unique_owner_github_repository",
+            ),
         ]
 
     def __str__(self):

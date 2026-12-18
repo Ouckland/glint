@@ -1,0 +1,21 @@
+{% extends "studio/base.html" %}
+{% block title %}Studio — Glint{% endblock %}
+{% block page_name %}Overview{% endblock %}
+{% block content %}
+<section class="studio-page-heading">
+  <p class="section-code">GLINT / WORKSPACE</p>
+  <h1>Welcome back, {{ request.user.username }}.</h1>
+  <p>Studio foundation is ready. Project and widget management surfaces are coming in later implementation phases.</p>
+</section>
+<section class="studio-empty">
+  <div>
+    <span class="studio-empty-index">01</span>
+    <h2>Your workspace is ready.</h2>
+    <p>Project and widget tools are intentionally paused during the design foundation reset.</p>
+  </div>
+  <form method="post" action="{% url 'accounts:logout' %}">
+    {% csrf_token %}
+    <button class="button button-quiet" type="submit">Sign out</button>
+  </form>
+</section>
+{% endblock %}

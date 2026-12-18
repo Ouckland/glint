@@ -1,0 +1,10 @@
+{% extends "studio/base.html" %}
+{% block title %}Widget — Glint Studio{% endblock %}
+{% block page_name %}Widgets{% endblock %}
+{% block content %}
+<section class="studio-page-heading">
+  <p class="section-code">GLINT / WIDGET</p>
+  <h1>{{ widget.project.name }}</h1>
+  <p class="studio-mono">{{ widget.public_id }}</p>
+</section>
+{% endblock %}

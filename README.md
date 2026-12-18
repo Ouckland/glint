@@ -73,17 +73,19 @@ Planned capabilities:
 
 ---
 
-## Development Priorities
+## Development roadmap
 
-Glint will be developed incrementally, with the widget taking priority.
+Glint uses one Django monolith and shared project/widget data.
 
-| Phase | Focus | Priority |
+| Target | Focus | Status |
 |---|---|---|
-| Phase 1 | Glint Widget and supporting API | First |
-| Phase 2 | Project discovery and developer community | Second |
-| Phase 3 | Glint Studio and analytics | Third |
+| 1 | Glint Widget and supporting API | Implemented; live readiness requires final verification |
+| 2 | Glint Studio private management workspace | Next |
+| 3 | Glint Community discovery and engagement | Future |
 
-The initial release will focus on delivering a reliable, lightweight widget before expanding into the broader community experience.
+- [Revised roadmap](docs/GLINT_ROADMAP.md)
+- [Shared architecture](docs/ARCHITECTURE.md)
+- [Studio build specification](docs/studio/STUDIO_BUILD_SPEC.md)
 
 ## Technology Stack
 

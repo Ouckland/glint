@@ -35,6 +35,7 @@ INSTALLED_APPS = [
     "rest_framework",
     "projects",
     "widgets",
+    "accounts",
 ]
 
 MIDDLEWARE = [
@@ -90,6 +91,7 @@ USE_TZ = True
 
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+STATICFILES_DIRS = [BASE_DIR / "static"]
 STORAGES = {
     "default": {
         "BACKEND": "django.core.files.storage.FileSystemStorage",
@@ -134,3 +136,7 @@ GITHUB_REFRESH_INTERVAL_MINUTES = env.int(
     default=60,
 )
 GITHUB_TOKEN = env("GITHUB_TOKEN", default="")
+
+LOGIN_URL = "accounts:login"
+LOGIN_REDIRECT_URL = "studio_app"
+LOGOUT_REDIRECT_URL = "home"

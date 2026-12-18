@@ -8,6 +8,7 @@ from projects.services.github import synchronize_project
 class ProjectAdmin(admin.ModelAdmin):
     list_display = (
         "name",
+        "owner",
         "github_owner",
         "github_repo",
         "star_count",
@@ -23,6 +24,7 @@ class ProjectAdmin(admin.ModelAdmin):
         "created_at",
         "updated_at",
     )
+    autocomplete_fields = ("owner",)
     actions = ["sync_github_metadata"]
 
     @admin.action(description="Synchronize GitHub metadata")

@@ -1,0 +1,56 @@
+{% extends "marketing/base.html" %}
+{% load static %}
+{% block title %}Glint Widget — Project support for any website{% endblock %}
+{% block content %}
+<section class="page-hero">
+  <div class="story-shell page-hero-inner">
+    <p class="section-code">GLINT / WIDGET</p>
+    <h1>Project support,<br><span>at the moment.</span></h1>
+    <p class="page-hero-copy">A lightweight, framework-independent widget for bringing repository support into the page visitors already use.</p>
+  </div>
+</section>
+<section class="page-section">
+  <div class="story-shell page-section-grid">
+    <div>
+      <p class="section-code">PLACEMENT</p>
+      <h2>Two ways to belong.</h2>
+      <p class="page-section-copy">Use inline placement inside a page or floating placement at the viewport edge. The embed contract remains framework-independent.</p>
+    </div>
+    <div class="browser-frame browser-frame-large">
+      <div class="browser-chrome"><i></i><i></i><i></i><span>widget.preview</span></div>
+      <div class="widget-stage">
+        <div class="stage-copy"><small>YOUR WEBSITE / PRODUCT PAGE</small><b>Built for the page.</b><span></span><span></span></div>
+        <div class="stage-widget">
+          <div class="glint-preview-brand"><img src="{% static 'glint/glint-mark.svg' %}" alt="" aria-hidden="true"><div><small>SUPPORT THIS PROJECT</small><strong>Developer tool</strong></div></div>
+          <p>Enjoying this project?</p>
+          <div class="glint-preview-repo"><strong>acme/developer-tool</strong><span>★ 248</span></div>
+          <div class="glint-preview-actions"><b>Star on GitHub ↗</b><span>View repository</span></div>
+          <small>Built with Glint</small>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="page-section">
+  <div class="story-shell page-section-grid">
+    <div>
+      <p class="section-code">CONFIGURATION</p>
+      <h2>Small surface. Clear control.</h2>
+    </div>
+    <div class="feature-lines">
+      <div class="feature-line"><span>01</span><div><strong>Placement</strong><p>Inline or floating.</p></div></div>
+      <div class="feature-line"><span>02</span><div><strong>Themes</strong><p>Light or dark presentation.</p></div></div>
+      <div class="feature-line"><span>03</span><div><strong>Content</strong><p>Configurable message and button label.</p></div></div>
+      <div class="feature-line"><span>04</span><div><strong>Repository data</strong><p>Optional cached star count.</p></div></div>
+    </div>
+  </div>
+</section>
+<section class="page-section">
+  <div class="story-shell">
+    <p class="section-code">INSTALLATION</p>
+    <h2>One script. Any website.</h2>
+    <pre class="code-panel"><code>&lt;div data-glint-widget="PUBLIC_WIDGET_ID"&gt;&lt;/div&gt;
+&lt;script src="https://GLINT_HOST/static/widgets/widget.js" defer&gt;&lt;/script&gt;</code></pre>
+  </div>
+</section>
+{% endblock %}

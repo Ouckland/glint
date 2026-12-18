@@ -1,0 +1,135 @@
+{% extends "marketing/base.html" %}
+{% load static %}
+{% block title %}Glint — Give your work its moment{% endblock %}
+{% block content %}
+<section class="story-hero">
+  <div class="hero-noise" aria-hidden="true"></div>
+  <div class="story-shell hero-grid">
+    <div class="hero-copy">
+      <p class="section-code">GLINT / PROJECT SUPPORT</p>
+      <h1>Give your work<br><span>its moment.</span></h1>
+      <p class="hero-lede">Glint helps developers make useful projects easier to see, support and understand.</p>
+      <div class="hero-actions">
+        <a class="button button-light" href="{% url 'studio' %}">Get started <span aria-hidden="true">↗</span></a>
+        <a class="button button-quiet" href="{% url 'widget' %}">Explore Widget</a>
+      </div>
+    </div>
+    <div class="hero-product" aria-label="Glint Widget preview">
+      <div class="browser-frame">
+        <div class="browser-chrome"><i></i><i></i><i></i><span>your-project.dev</span></div>
+        <div class="browser-content">
+          <div class="mock-copy"><b>Build something<br>worth sharing.</b><span></span><span></span></div>
+          <div class="glint-preview">
+            <div class="glint-preview-brand"><img src="{% static 'glint/glint-mark.svg' %}" alt="" aria-hidden="true"><div><small>SUPPORT THIS PROJECT</small><strong>Developer tool</strong></div></div>
+            <p>Enjoying this project?</p>
+            <div class="glint-preview-repo"><strong>acme/developer-tool</strong><span>★ 248</span></div>
+            <div class="glint-preview-actions"><b>Star on GitHub ↗</b><span>View repository</span></div>
+            <small>Built with Glint</small>
+          </div>
+        </div>
+      </div>
+      <p class="preview-note">PRODUCT PREVIEW / ILLUSTRATIVE DATA</p>
+    </div>
+  </div>
+</section>
+
+<section class="story-problem" id="products">
+  <div class="story-shell problem-grid">
+    <p class="section-code">01 / THE GAP</p>
+    <h2>Useful work can<br>be <span>hard to notice.</span></h2>
+    <p>Developers build quietly. Projects live across repositories, portfolios and websites—often without a clear, lightweight path to meaningful support.</p>
+  </div>
+</section>
+
+<section class="scrolly scrolly-widget" data-scrolly>
+  <div class="story-shell scrolly-grid">
+    <div class="scrolly-copy">
+      <article class="story-step is-active" data-step="0">
+        <p class="section-code">02 / WIDGET</p>
+        <h2>Support,<br>at the moment.</h2>
+        <p>Place a compact, isolated widget beside the work people are already viewing.</p>
+      </article>
+      <article class="story-step" data-step="1">
+        <p class="section-code">02 / PLACEMENT</p>
+        <h2>Inline or floating.</h2>
+        <p>Choose a natural fit for the page or keep support available at the viewport edge.</p>
+      </article>
+      <article class="story-step" data-step="2">
+        <p class="section-code">02 / CONFIGURATION</p>
+        <h2>Feel native.</h2>
+        <p>Configure placement, theme and content while keeping the embed framework-independent.</p>
+      </article>
+    </div>
+    <div class="scrolly-visual">
+      <div class="sticky-product" data-widget-stage>
+        <div class="browser-frame browser-frame-large">
+          <div class="browser-chrome"><i></i><i></i><i></i><span>widget.preview</span></div>
+          <div class="widget-stage">
+            <div class="stage-copy"><small>DOCUMENTATION / GETTING STARTED</small><b>Build a better<br>developer workflow.</b><span></span><span></span></div>
+            <div class="stage-widget">
+              <div class="glint-preview-brand"><img src="{% static 'glint/glint-mark.svg' %}" alt="" aria-hidden="true"><div><small>SUPPORT THIS PROJECT</small><strong>Developer tool</strong></div></div>
+              <p>Enjoying this project?</p>
+              <div class="glint-preview-repo"><strong>acme/developer-tool</strong><span>★ 248</span></div>
+              <div class="glint-preview-actions"><b>Star on GitHub ↗</b><span>View repository</span></div>
+              <small>Built with Glint</small>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="scrolly scrolly-studio" data-scrolly>
+  <div class="story-shell scrolly-grid">
+    <div class="scrolly-copy">
+      <article class="story-step is-active" data-step="0">
+        <p class="section-code">03 / STUDIO</p>
+        <h2>One precise<br>workspace.</h2>
+        <p>Bring repositories, widget configuration and engagement into one private developer interface.</p>
+      </article>
+      <article class="story-step" data-step="1">
+        <p class="section-code">03 / PROJECTS</p>
+        <h2>Project context,<br>always close.</h2>
+        <p>Keep repository details, synchronization state and associated widgets connected.</p>
+      </article>
+      <article class="story-step" data-step="2">
+        <p class="section-code">03 / WIDGETS</p>
+        <h2>Configure.<br>Preview. Install.</h2>
+        <p>Studio is designed around the real Widget, not a disconnected mockup.</p>
+      </article>
+    </div>
+    <div class="scrolly-visual">
+      <div class="sticky-product">
+        <div class="studio-preview">
+          <aside><strong>GLINT</strong><span class="active">Overview</span><span>Projects</span><span>Widgets</span><span>Settings</span></aside>
+          <div class="studio-preview-main">
+            <header><div><small>WORKSPACE</small><b>Overview</b></div><span>Account</span></header>
+            <section>
+              <small>RECENT PROJECTS</small>
+              <div class="studio-row"><i>G</i><div><b>developer-tool</b><span>github.com/acme/developer-tool</span></div><em>248 ★</em></div>
+              <div class="studio-row muted"><i>P</i><div><b>private-project</b><span>Configured in Studio</span></div><em>Widget ready</em></div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="community-story">
+  <div class="story-shell community-grid">
+    <p class="section-code">04 / COMMUNITY / COMING LATER</p>
+    <h2>Beyond support,<br><span>discovery.</span></h2>
+    <p>A future place for developers to showcase projects and find work worth supporting. Community is not implemented yet.</p>
+  </div>
+</section>
+
+<section class="closing-story">
+  <div class="story-shell closing-grid">
+    <p class="section-code">WIDGET / STUDIO / COMMUNITY</p>
+    <h2>Give the work<br>what comes next.</h2>
+    <div class="closing-actions"><a class="button button-light" href="{% url 'studio' %}">Open Glint Studio ↗</a><a class="button button-quiet" href="{% url 'widget' %}">Explore Widget</a></div>
+  </div>
+</section>
+{% endblock %}

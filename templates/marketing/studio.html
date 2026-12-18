@@ -1,0 +1,38 @@
+{% extends "marketing/base.html" %}
+{% block title %}Glint Studio — Project and widget workspace{% endblock %}
+{% block content %}
+<section class="page-hero">
+  <div class="story-shell page-hero-inner">
+    <p class="section-code">GLINT / STUDIO</p>
+    <h1>Your projects.<br><span>Your widgets.</span></h1>
+    <p class="page-hero-copy">A private, project-centred workspace for repositories, widget configurations and engagement.</p>
+  </div>
+</section>
+<section class="page-section">
+  <div class="story-shell">
+    <p class="section-code">INTERFACE PREVIEW</p>
+    <div class="studio-preview">
+      <aside><strong>GLINT</strong><span class="active">Overview</span><span>Projects</span><span>Widgets</span><span>Settings</span></aside>
+      <div class="studio-preview-main">
+        <header><div><small>WORKSPACE</small><b>Overview</b></div><span>Account</span></header>
+        <section>
+          <small>RECENT PROJECTS</small>
+          <div class="studio-row"><i>G</i><div><b>developer-tool</b><span>github.com/acme/developer-tool</span></div><em>248 ★</em></div>
+          <div class="studio-row muted"><i>P</i><div><b>private-project</b><span>Studio preview / not live data</span></div><em>Widget ready</em></div>
+        </section>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="page-section">
+  <div class="story-shell page-section-grid">
+    <div><p class="section-code">STUDIO WORKFLOW</p><h2>From repository to embed.</h2></div>
+    <div class="feature-lines">
+      <div class="feature-line"><span>01</span><div><strong>Projects</strong><p>Register and manage public GitHub repositories.</p></div></div>
+      <div class="feature-line"><span>02</span><div><strong>Widgets</strong><p>Configure supported placement and appearance.</p></div></div>
+      <div class="feature-line"><span>03</span><div><strong>Embed</strong><p>Generate the public widget snippet.</p></div></div>
+      <div class="feature-line"><span>04</span><div><strong>Analytics</strong><p>Review real impressions and CTA clicks.</p></div></div>
+    </div>
+  </div>
+</section>
+{% endblock %}
