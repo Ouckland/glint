@@ -15,6 +15,8 @@
     "log-out": '<path d="M12 6 6 16l6 10M6 16h21M27 5v22"/>',
     "menu": '<path d="M5 9h22M5 16h22M5 23h22"/>',
     "moon": '<path d="M27 18.5A12 12 0 0 1 13.5 5 10 10 0 1 0 27 18.5z"/>',
+    "panel-left-close": '<rect x="4" y="4" width="24" height="24" rx="3"/><path d="M10 4v24M15 11l-4 5 4 5"/>',
+    "panel-left-open": '<rect x="4" y="4" width="24" height="24" rx="3"/><path d="M10 4v24M15 11l4 5-4 5"/>',
     "plus": '<path d="M16 7v18M7 16h18"/>',
     "refresh-cw": '<path d="M27 16a11 11 0 0 1-19 7l-3-3M5 27v-7h7M5 16A11 11 0 0 1 24 9l3 3M27 5v7h-7"/>',
     "settings-2": '<circle cx="16" cy="16" r="5"/><path d="M16 3v4M16 25v4M3 16h4M25 16h4M6.8 6.8l2.8 2.8M22.4 22.4l2.8 2.8M25.2 6.8l-2.8 2.8M9.6 22.4l-2.8 2.8"/>',

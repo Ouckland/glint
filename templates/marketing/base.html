@@ -38,6 +38,10 @@
           <a href="{% url 'accounts:login' %}">Sign in</a>
           <a href="{% url 'accounts:register' %}">Get started</a>
           {% endif %}
+          <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme" title="Switch theme">
+            <span class="theme-moon" data-icon="moon"></span>
+            <span class="theme-sun" data-icon="sun"></span>
+          </button>
         </div>
       </nav>
       <div class="nav-actions">
@@ -54,11 +58,12 @@
         <a class="button button-small button-light" href="{% url 'accounts:register' %}">Get started</a>
         {% endif %}
       </div>
-      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-navigation">
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-navigation" aria-label="Open navigation" title="Open navigation">
         <span></span><span></span>
         <span class="sr-only">Toggle navigation</span>
       </button>
     </div>
+    <button class="nav-backdrop" type="button" data-nav-backdrop aria-label="Close navigation" tabindex="-1"></button>
   </header>
 
   <main>{% block content %}{% endblock %}</main>

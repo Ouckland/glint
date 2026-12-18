@@ -21,6 +21,16 @@
   var header = document.querySelector("[data-header]");
   var toggle = document.querySelector(".nav-toggle");
   var navigation = document.querySelector(".primary-nav");
+  var backdrop = document.querySelector("[data-nav-backdrop]");
+
+  function setNavigationOpen(open) {
+    if (!toggle || !navigation) return;
+    toggle.setAttribute("aria-expanded", String(open));
+    toggle.setAttribute("aria-label", open ? "Close navigation" : "Open navigation");
+    toggle.setAttribute("title", open ? "Close navigation" : "Open navigation");
+    navigation.classList.toggle("is-open", open);
+    document.body.classList.toggle("nav-open", open);
+  }
 
   function updateHeader() {
     if (header) header.classList.toggle("is-scrolled", window.scrollY > 20);
@@ -30,21 +40,27 @@
 
   if (toggle && navigation) {
     toggle.addEventListener("click", function () {
-      var open = toggle.getAttribute("aria-expanded") === "true";
-      toggle.setAttribute("aria-expanded", String(!open));
-      navigation.classList.toggle("is-open", !open);
-      document.body.classList.toggle("nav-open", !open);
+      setNavigationOpen(toggle.getAttribute("aria-expanded") !== "true");
     });
     navigation.querySelectorAll("a").forEach(function (link) {
       link.addEventListener("click", function () {
-        toggle.setAttribute("aria-expanded", "false");
-        navigation.classList.remove("is-open");
-        document.body.classList.remove("nav-open");
+        setNavigationOpen(false);
       });
     });
   }
+  if (backdrop) backdrop.addEventListener("click", function () { setNavigationOpen(false); });
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && document.body.classList.contains("nav-open")) {
+      setNavigationOpen(false);
+      if (toggle) toggle.focus();
+    }
+  });
 
-  if (!("IntersectionObserver" in window) || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (
+    !("IntersectionObserver" in window) ||
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+    window.matchMedia("(max-width: 900px)").matches
+  ) return;
 
   document.querySelectorAll("[data-scrolly]").forEach(function (scrolly) {
     var steps = scrolly.querySelectorAll(".story-step");

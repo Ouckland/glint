@@ -18,35 +18,51 @@
   <script src="{% static 'glint/studio.js' %}" defer></script>
 </head>
 <body class="studio-app">
-  <aside class="studio-sidebar">
-    <a class="brand studio-brand" href="{% url 'home' %}">
-      <img class="brand-mark" src="{% static 'glint/glint-mark.svg' %}" alt="" aria-hidden="true">
-      <span>Glint</span>
-    </a>
+  <aside class="studio-sidebar" data-studio-sidebar>
+    <div class="studio-sidebar-head">
+      <a class="brand studio-brand" href="{% url 'home' %}">
+        <img class="brand-mark" src="{% static 'glint/glint-mark.svg' %}" alt="" aria-hidden="true">
+        <span>Glint</span>
+      </a>
+      <button class="studio-sidebar-toggle" type="button" data-sidebar-toggle aria-label="Collapse sidebar" title="Collapse sidebar">
+        <span class="studio-toggle-desktop-close" data-icon="panel-left-close"></span>
+        <span class="studio-toggle-desktop-open" data-icon="panel-left-open"></span>
+        <span class="studio-toggle-mobile" data-icon="x"></span>
+      </button>
+    </div>
     <nav class="studio-nav" aria-label="Studio navigation">
       <span class="studio-nav-label">Workspace</span>
-      <a href="{% url 'studio_app' %}"{% if request.resolver_match.url_name == 'studio_app' %} class="is-active"{% endif %}><span data-icon="layout-dashboard"></span>Overview</a>
-      <a href="{% url 'projects:studio_projects' %}"{% if request.resolver_match.url_name == 'studio_projects' %} class="is-active"{% endif %}><span data-icon="folder-git-2"></span>Projects</a>
-      <a href="{% url 'widgets:studio_widgets' %}"{% if request.resolver_match.url_name == 'studio_widgets' %} class="is-active"{% endif %}><span data-icon="app-window"></span>Widgets</a>
-      <a href="{% url 'widgets:studio_analytics' %}"{% if request.resolver_match.url_name == 'studio_analytics' %} class="is-active"{% endif %}><span data-icon="chart-no-axes-combined"></span>Analytics</a>
-      <a href="{% url 'accounts:settings' %}"{% if request.resolver_match.url_name == 'settings' or request.resolver_match.url_name == 'password_change' or request.resolver_match.url_name == 'password_change_done' %} class="is-active"{% endif %}><span data-icon="settings-2"></span>Settings</a>
+      <a href="{% url 'studio_app' %}" title="Overview"{% if request.resolver_match.url_name == 'studio_app' %} class="is-active"{% endif %}><span data-icon="layout-dashboard"></span><span class="studio-nav-text">Overview</span></a>
+      <a href="{% url 'projects:studio_projects' %}" title="Projects"{% if request.resolver_match.url_name == 'studio_projects' %} class="is-active"{% endif %}><span data-icon="folder-git-2"></span><span class="studio-nav-text">Projects</span></a>
+      <a href="{% url 'widgets:studio_widgets' %}" title="Widgets"{% if request.resolver_match.url_name == 'studio_widgets' %} class="is-active"{% endif %}><span data-icon="app-window"></span><span class="studio-nav-text">Widgets</span></a>
+      <a href="{% url 'widgets:studio_analytics' %}" title="Analytics"{% if request.resolver_match.url_name == 'studio_analytics' %} class="is-active"{% endif %}><span data-icon="chart-no-axes-combined"></span><span class="studio-nav-text">Analytics</span></a>
+      <a href="{% url 'accounts:settings' %}" title="Settings"{% if request.resolver_match.url_name == 'settings' or request.resolver_match.url_name == 'password_change' or request.resolver_match.url_name == 'password_change_done' %} class="is-active"{% endif %}><span data-icon="settings-2"></span><span class="studio-nav-text">Settings</span></a>
     </nav>
+    <div class="studio-sidebar-footer">
+      <form method="post" action="{% url 'accounts:logout' %}">
+        {% csrf_token %}
+        <button class="studio-sign-out" type="submit" aria-label="Sign out" title="Sign out">
+          <span data-icon="log-out"></span>
+          <span class="studio-sign-out-label">Sign out</span>
+        </button>
+      </form>
+    </div>
   </aside>
+  <button class="studio-sidebar-backdrop" type="button" data-sidebar-backdrop aria-label="Close navigation" tabindex="-1"></button>
   <div class="studio-main">
     <header class="studio-header">
-      <div><span class="studio-context">Studio</span><strong>{% block page_name %}Overview{% endblock %}</strong></div>
+      <div class="studio-header-title">
+        <button class="studio-mobile-toggle" type="button" data-mobile-nav-toggle aria-label="Open navigation" title="Open navigation">
+          <span data-icon="menu"></span>
+        </button>
+        <span class="studio-context">Studio</span><strong>{% block page_name %}Overview{% endblock %}</strong>
+      </div>
       <div class="studio-account">
         <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">
           <span class="theme-moon" data-icon="moon"></span>
           <span class="theme-sun" data-icon="sun"></span>
         </button>
         <span>{{ request.user.username|default:"Account" }}</span>
-        <form method="post" action="{% url 'accounts:logout' %}">
-          {% csrf_token %}
-          <button class="studio-sign-out" type="submit" aria-label="Sign out" title="Sign out">
-            <span data-icon="log-out"></span>
-          </button>
-        </form>
       </div>
     </header>
     <main class="studio-content">
