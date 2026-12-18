@@ -7,6 +7,10 @@ from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 from rest_framework.views import APIView
 
+from projects.services.github import (
+    GitHubRepositoryError,
+    synchronize_project,
+)
 from widgets.models import WidgetConfig, WidgetEvent
 from widgets.serializers import PublicWidgetSerializer
 
@@ -22,6 +26,16 @@ class PublicWidgetConfigurationView(APIView):
             is_active=True,
             project__isnull=False,
         )
+        try:
+            force_refresh = request.query_params.get("refresh") in {"1", "true"}
+            if force_refresh:
+                synchronize_project(widget.project, force=True)
+            else:
+                synchronize_project(widget.project)
+        except GitHubRepositoryError:
+            # Public widget reads must remain available; synchronize_project
+            # does not modify project metadata until GitHub succeeds.
+            pass
         return Response(PublicWidgetSerializer(widget).data)
 
 

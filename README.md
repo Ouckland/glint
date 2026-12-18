@@ -308,6 +308,28 @@ python manage.py test --settings=config.test_settings
 
 PostgreSQL migrations require a running PostgreSQL server and a valid `DATABASE_URL`.
 
+## Render deployment
+
+Set the service to:
+
+- **Build command:** `bash build.sh`
+- **Start command:** `gunicorn config.wsgi:application --bind 0.0.0.0:$PORT`
+
+Configure at least:
+
+- `SECRET_KEY`: a unique high-entropy production secret
+- `DEBUG=False`
+- `DATABASE_URL`: the Render PostgreSQL connection URL
+- `ALLOWED_HOSTS`: comma-separated hostnames, without URL schemes
+- `CORS_ALLOWED_ORIGINS`: exact origins permitted to use the public API
+- `CSRF_TRUSTED_ORIGINS`: exact HTTPS origins for trusted admin/CSRF use
+- `SECURE_SSL_REDIRECT=True`
+- `SESSION_COOKIE_SECURE=True`
+- `CSRF_COOKIE_SECURE=True`
+- Optional GitHub and throttle settings documented above
+
+Do not commit `.env` or production credentials. Render must provide `PORT` to Gunicorn. Static files are collected by `build.sh` and served through WhiteNoise.
+
 ---
 
 ## Contributing

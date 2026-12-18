@@ -34,3 +34,21 @@ test("rejects invalid identifiers when building a URL", () => {
     /Invalid widget identifier/
   );
 });
+
+test("extracts a compact repository identity", () => {
+  assert.equal(
+    widget.repositoryIdentity("https://github.com/example/widget"),
+    "example/widget"
+  );
+  assert.equal(widget.repositoryIdentity("https://example.com/widget"), "");
+});
+
+test("configuration refresh URLs force a backend sync", () => {
+  assert.equal(
+    widget.configurationUrl(
+      "https://glint.example/",
+      "123e4567-e89b-42d3-a456-426614174000"
+    ) + "?refresh=1",
+    "https://glint.example/api/v1/widgets/123e4567-e89b-42d3-a456-426614174000/?refresh=1"
+  );
+});

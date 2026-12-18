@@ -1,10 +1,12 @@
 import uuid
+from unittest.mock import patch
 
 from django.core.exceptions import ValidationError
 from django.core.cache import cache
 from django.test import TestCase
 
 from projects.models import Project
+from projects.services.github import GitHubRepositoryError
 from widgets.models import WidgetConfig, WidgetEvent
 
 
@@ -43,6 +45,9 @@ class WidgetConfigModelTests(TestCase):
 
 class PublicWidgetConfigurationTests(TestCase):
     def setUp(self):
+        synchronizer = patch("widgets.views.synchronize_project")
+        self.mock_synchronize_project = synchronizer.start()
+        self.addCleanup(synchronizer.stop)
         self.project = Project.objects.create(
             name="Example Project",
             slug="example-project",
@@ -108,6 +113,35 @@ class PublicWidgetConfigurationTests(TestCase):
         response = self.client.get("/api/v1/widgets/not-a-uuid/")
 
         self.assertEqual(response.status_code, 404)
+
+    def test_configuration_read_requests_stale_metadata_refresh(self):
+        widget = WidgetConfig.objects.create(project=self.project)
+
+        response = self.client.get(self.url(widget))
+
+        self.assertEqual(response.status_code, 200)
+        self.mock_synchronize_project.assert_called_once_with(self.project)
+
+    def test_configuration_read_can_force_metadata_refresh(self):
+        widget = WidgetConfig.objects.create(project=self.project)
+
+        response = self.client.get(self.url(widget) + "?refresh=1")
+
+        self.assertEqual(response.status_code, 200)
+        self.mock_synchronize_project.assert_called_once_with(
+            self.project,
+            force=True,
+        )
+
+    def test_configuration_read_survives_refresh_failure(self):
+        widget = WidgetConfig.objects.create(project=self.project)
+        self.mock_synchronize_project.side_effect = GitHubRepositoryError(
+            "GitHub unavailable"
+        )
+
+        response = self.client.get(self.url(widget))
+
+        self.assertEqual(response.status_code, 200)
 
 
 class WidgetEventTests(TestCase):
