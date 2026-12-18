@@ -1,15 +1,21 @@
 {% extends "accounts/auth_base.html" %}
 {% block title %}Create account — Glint{% endblock %}
 {% block content %}
-<section class="auth-card">
-  <p class="section-code">GLINT / ACCOUNT</p>
-  <h1>Create account</h1>
-  <a class="button" href="{% url 'accounts:github_start' %}">Continue with GitHub</a>
+<section class="auth-card auth-card--narrow">
+  <div class="auth-form-header">
+    <p class="section-code">GLINT / ACCOUNT</p>
+    <h1>Create your account.</h1>
+    <p>Start bringing your project and support workflow together.</p>
+  </div>
+  <a class="button button-secondary auth-provider" href="{% url 'accounts:github_start' %}"><span data-icon="github"></span>Continue with GitHub</a>
+  <p class="auth-or"><span>or use your email</span></p>
   <form method="post">
     {% csrf_token %}
     {{ form.as_p }}
-    <button class="button button-light" type="submit">Create account</button>
+    <button class="button button-primary auth-submit" type="submit">Create account <span data-icon="arrow-right"></span></button>
   </form>
-  <p class="auth-switch">Already have an account? <a href="{% url 'accounts:login' %}">Sign in</a></p>
+  <div class="auth-links">
+    <p>Already have an account? <a href="{% url 'accounts:login' %}">Sign in</a></p>
+  </div>
 </section>
 {% endblock %}

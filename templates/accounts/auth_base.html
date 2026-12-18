@@ -5,16 +5,56 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Glint{% endblock %}</title>
+  <script>
+    (function(){try{var saved=localStorage.getItem("glint-theme");var theme=saved||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.dataset.theme=theme;}catch(e){document.documentElement.dataset.theme="light";}})();
+  </script>
   <link rel="icon" href="{% static 'glint/favicon.svg' %}" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,600,700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{% static 'glint/site.css' %}">
+  <script src="{% static 'glint/icons.js' %}" defer></script>
 </head>
 <body class="auth-page">
   <main class="auth-shell">
-    <a class="brand" href="{% url 'home' %}"><img class="brand-mark" src="{% static 'glint/glint-mark.svg' %}" alt="" aria-hidden="true"><span>Glint</span></a>
-    {% block content %}{% endblock %}
+    <section class="auth-presentation" aria-label="Glint product introduction">
+      <a class="brand auth-brand" href="{% url 'home' %}">
+        <img class="brand-mark" src="{% static 'glint/glint-mark.svg' %}" alt="" aria-hidden="true">
+        <span>Glint</span>
+      </a>
+      <div class="auth-presentation-copy">
+        <p class="section-code">GLINT / DEVELOPER TOOLING</p>
+        <h1>Give useful work<br>a clearer path.</h1>
+        <p>Bring project support, repository context and widget configuration into one precise developer workspace.</p>
+        <a class="button button-secondary" href="{% url 'studio' %}">Explore Glint Studio <span data-icon="arrow-right"></span></a>
+      </div>
+      <div class="auth-product-preview" aria-label="Glint Studio product preview">
+        <div class="auth-preview-top"><span>GLINT / STUDIO</span><i></i></div>
+        <div class="auth-preview-title"><small>WORKSPACE</small><strong>Project support</strong></div>
+        <div class="auth-preview-row"><span>Repository context</span><b>Connected</b></div>
+        <div class="auth-preview-row"><span>Widget configuration</span><b>Ready</b></div>
+        <div class="auth-preview-row"><span>Developer workflow</span><b>Focused</b></div>
+      </div>
+    </section>
+    <section class="auth-form-panel">
+      <div class="auth-topbar">
+        <a class="auth-back" href="{% url 'home' %}">← Back to Glint</a>
+        <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme" title="Switch theme">
+          <span class="theme-moon" data-icon="moon"></span>
+          <span class="theme-sun" data-icon="sun"></span>
+        </button>
+      </div>
+      {% if messages %}
+      <div class="auth-messages" aria-live="polite">
+        {% for message in messages %}
+        <p class="auth-message auth-message-{{ message.tags }}">{{ message }}</p>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </section>
   </main>
+  <script src="{% static 'glint/site.js' %}" defer></script>
 </body>
 </html>

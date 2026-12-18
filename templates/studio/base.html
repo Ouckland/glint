@@ -5,11 +5,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Glint Studio{% endblock %}</title>
+  <script>
+    (function(){try{var saved=localStorage.getItem("glint-theme");var theme=saved||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.dataset.theme=theme;}catch(e){document.documentElement.dataset.theme="light";}})();
+  </script>
   <link rel="icon" href="{% static 'glint/favicon.svg' %}" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,600,700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{% static 'glint/site.css' %}">
+  <script src="{% static 'glint/icons.js' %}" defer></script>
   <script src="{% static 'glint/studio.js' %}" defer></script>
 </head>
 <body class="studio-app">
@@ -20,21 +25,27 @@
     </a>
     <nav class="studio-nav" aria-label="Studio navigation">
       <span class="studio-nav-label">Workspace</span>
-      <a href="{% url 'studio_app' %}">Overview</a>
-      <a href="{% url 'projects:studio_projects' %}">Projects</a>
-      <a href="{% url 'widgets:studio_widgets' %}">Widgets</a>
-      <a href="{% url 'widgets:studio_analytics' %}">Analytics</a>
-      <a href="{% url 'accounts:settings' %}">Settings</a>
+      <a href="{% url 'studio_app' %}"{% if request.resolver_match.url_name == 'studio_app' %} class="is-active"{% endif %}><span data-icon="layout-dashboard"></span>Overview</a>
+      <a href="{% url 'projects:studio_projects' %}"{% if request.resolver_match.url_name == 'studio_projects' %} class="is-active"{% endif %}><span data-icon="folder-git-2"></span>Projects</a>
+      <a href="{% url 'widgets:studio_widgets' %}"{% if request.resolver_match.url_name == 'studio_widgets' %} class="is-active"{% endif %}><span data-icon="app-window"></span>Widgets</a>
+      <a href="{% url 'widgets:studio_analytics' %}"{% if request.resolver_match.url_name == 'studio_analytics' %} class="is-active"{% endif %}><span data-icon="chart-no-axes-combined"></span>Analytics</a>
+      <a href="{% url 'accounts:settings' %}"{% if request.resolver_match.url_name == 'settings' or request.resolver_match.url_name == 'password_change' or request.resolver_match.url_name == 'password_change_done' %} class="is-active"{% endif %}><span data-icon="settings-2"></span>Settings</a>
     </nav>
   </aside>
   <div class="studio-main">
     <header class="studio-header">
       <div><span class="studio-context">Studio</span><strong>{% block page_name %}Overview{% endblock %}</strong></div>
       <div class="studio-account">
+        <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">
+          <span class="theme-moon" data-icon="moon"></span>
+          <span class="theme-sun" data-icon="sun"></span>
+        </button>
         <span>{{ request.user.username|default:"Account" }}</span>
         <form method="post" action="{% url 'accounts:logout' %}">
           {% csrf_token %}
-          <button type="submit">Sign out</button>
+          <button class="studio-sign-out" type="submit" aria-label="Sign out" title="Sign out">
+            <span data-icon="log-out"></span>
+          </button>
         </form>
       </div>
     </header>

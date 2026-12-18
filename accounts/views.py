@@ -114,7 +114,14 @@ def account_settings(request):
             messages.success(request, "Account settings saved.")
         except ValidationError:
             messages.error(request, "Enter an available valid email address.")
-    return render(request, "accounts/settings.html", {"account": request.user})
+    return render(
+        request,
+        "accounts/settings.html",
+        {
+            "account": request.user,
+            "github_identity": GitHubIdentity.objects.filter(user=request.user).first(),
+        },
+    )
 
 
 def _oauth_config():

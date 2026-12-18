@@ -1,4 +1,23 @@
 (function () {
+  function setTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem("glint-theme", theme);
+    } catch (error) {}
+    document.querySelector('meta[name="theme-color"]')?.setAttribute(
+      "content",
+      theme === "dark" ? "#101319" : "#f4f6f8"
+    );
+  }
+
+  document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      setTheme(
+        document.documentElement.dataset.theme === "dark" ? "light" : "dark"
+      );
+    });
+  });
+
   var header = document.querySelector("[data-header]");
   var toggle = document.querySelector(".nav-toggle");
   var navigation = document.querySelector(".primary-nav");

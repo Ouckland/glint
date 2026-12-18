@@ -4,14 +4,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#080808">
+  <meta name="theme-color" content="#f4f6f8">
   <title>{% block title %}Glint{% endblock %}</title>
   <meta name="description" content="{% block description %}Give your work its moment with Glint.{% endblock %}">
+  <script>
+    (function(){try{var saved=localStorage.getItem("glint-theme");var theme=saved||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.dataset.theme=theme;}catch(e){document.documentElement.dataset.theme="light";}})();
+  </script>
   <link rel="icon" href="{% static 'glint/favicon.svg' %}" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,600,700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{% static 'glint/site.css' %}">
+  <script src="{% static 'glint/icons.js' %}" defer></script>
 </head>
 <body>
   <header class="site-header" data-header>
@@ -36,6 +41,10 @@
         </div>
       </nav>
       <div class="nav-actions">
+        <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">
+          <span class="theme-moon" data-icon="moon"></span>
+          <span class="theme-sun" data-icon="sun"></span>
+        </button>
         <a class="nav-sign-in nav-github" href="https://github.com/Ouckland/glint" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
         {% if user.is_authenticated %}
         <a class="nav-sign-in" href="{% url 'studio_app' %}">Studio</a>
@@ -69,7 +78,7 @@
         </nav>
         <nav aria-label="Resources footer navigation">
           <strong>Resources</strong>
-          <a href="https://github.com/Ouckland/glint" target="_blank" rel="noopener noreferrer">GitHub</a>
+          <a href="https://github.com/Ouckland/glint" target="_blank" rel="noopener noreferrer">GitHub <span data-icon="external-link"></span></a>
         </nav>
       </div>
       <p class="footer-meta">© 2026 Glint</p>

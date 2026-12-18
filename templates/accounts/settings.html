@@ -1,27 +1,88 @@
-{% extends "accounts/auth_base.html" %}
+{% extends "studio/base.html" %}
 {% block title %}Account settings — Glint{% endblock %}
+{% block page_name %}Settings{% endblock %}
 {% block content %}
-<section class="auth-card">
-  <p class="section-code">GLINT / ACCOUNT</p>
-  <h1>Settings</h1>
-  {% if messages %}
-  {% for message in messages %}
-  <p class="auth-switch">{{ message }}</p>
-  {% endfor %}
-  {% endif %}
-  <form method="post">
-    {% csrf_token %}
-    <p>
-      <label for="email">Email</label>
-      <input id="email" name="email" type="email" value="{{ account.email }}" maxlength="254">
-    </p>
-    <button class="button button-light" type="submit">Save</button>
-  </form>
-  <p class="auth-switch"><a href="{% url 'accounts:password_change' %}">Change password</a></p>
-  <p class="auth-switch"><a href="{% url 'accounts:github_link' %}">Link GitHub</a></p>
-  <form method="post" action="{% url 'accounts:github_unlink' %}">
-    {% csrf_token %}
-    <button class="button button-quiet" type="submit">Disconnect GitHub</button>
-  </form>
+<section class="studio-page-heading">
+  <div>
+    <p class="section-code">GLINT / ACCOUNT</p>
+    <h1>Account settings.</h1>
+    <p>Manage the information and sign-in methods connected to your Glint account.</p>
+  </div>
 </section>
+
+<div class="studio-settings">
+  <section class="studio-settings-section" aria-labelledby="profile-heading">
+    <div class="studio-settings-heading">
+      <p class="section-code">01 / PROFILE</p>
+      <h2 id="profile-heading">Account information</h2>
+    </div>
+    <div class="studio-settings-profile">
+      <div><span>Username</span><strong>{{ account.username }}</strong></div>
+      <div><span>Account type</span><strong>Glint account</strong></div>
+    </div>
+  </section>
+
+  <section class="studio-settings-section" aria-labelledby="email-heading">
+    <div class="studio-settings-heading">
+      <p class="section-code">02 / EMAIL</p>
+      <h2 id="email-heading">Email address</h2>
+    </div>
+    <form method="post" class="studio-settings-form">
+      {% csrf_token %}
+      <p>
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" value="{{ account.email }}" maxlength="254" required>
+      </p>
+      <div class="studio-settings-status">
+        <span>Status</span>
+        {% if account.glint_profile.email_verified %}
+        <strong class="studio-settings-status-success">Verified</strong>
+        {% else %}
+        <strong>Not verified</strong>
+        {% endif %}
+      </div>
+      <button class="button button-primary" type="submit">Save email</button>
+    </form>
+  </section>
+
+  <section class="studio-settings-section" aria-labelledby="security-heading">
+    <div class="studio-settings-heading">
+      <p class="section-code">03 / SECURITY</p>
+      <h2 id="security-heading">Sign-in and security</h2>
+    </div>
+    <div class="studio-settings-action-row">
+      <div><strong>Password</strong><span>Update your account password.</span></div>
+      <a class="button button-secondary" href="{% url 'accounts:password_change' %}">Change password</a>
+    </div>
+    <div class="studio-settings-action-row">
+      <div>
+        <strong>GitHub</strong>
+        {% if github_identity %}
+        <span>Connected as @{{ github_identity.github_login }}</span>
+        {% else %}
+        <span>Not connected to this account.</span>
+        {% endif %}
+      </div>
+      {% if github_identity %}
+      <form method="post" action="{% url 'accounts:github_unlink' %}">
+        {% csrf_token %}
+        <button class="button button-tertiary" type="submit">Disconnect GitHub</button>
+      </form>
+      {% else %}
+      <a class="button button-secondary" href="{% url 'accounts:github_link' %}">Connect GitHub</a>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="studio-settings-section studio-settings-section--compact" aria-labelledby="session-heading">
+    <div class="studio-settings-heading">
+      <p class="section-code">04 / SESSION</p>
+      <h2 id="session-heading">Current session</h2>
+    </div>
+    <form method="post" action="{% url 'accounts:logout' %}">
+      {% csrf_token %}
+      <button class="button button-tertiary" type="submit">Sign out</button>
+    </form>
+  </section>
+</div>
 {% endblock %}

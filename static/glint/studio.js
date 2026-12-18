@@ -1,4 +1,19 @@
 (function () {
+  function setTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem("glint-theme", theme);
+    } catch (error) {}
+  }
+
+  document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      setTheme(
+        document.documentElement.dataset.theme === "dark" ? "light" : "dark"
+      );
+    });
+  });
+
   document.addEventListener("click", function (event) {
     var button = event.target.closest("[data-copy]");
     if (!button) return;

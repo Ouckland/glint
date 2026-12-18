@@ -6,12 +6,13 @@
   <div class="hero-noise" aria-hidden="true"></div>
   <div class="story-shell hero-grid">
     <div class="hero-copy">
+      <img class="hero-symbol" src="{% static 'glint/glint-mark.svg' %}" alt="" aria-hidden="true">
       <p class="section-code">GLINT / PROJECT SUPPORT</p>
       <h1>Give your work<br><span>its moment.</span></h1>
       <p class="hero-lede">Glint helps developers make useful projects easier to see, support and understand.</p>
       <div class="hero-actions">
-        <a class="button button-light" href="{% url 'studio' %}">Get started <span aria-hidden="true">↗</span></a>
-        <a class="button button-quiet" href="{% url 'widget' %}">Explore Widget</a>
+        <a class="button button-light" href="{% url 'studio' %}">Get started <span data-icon="arrow-right"></span></a>
+        <a class="button button-quiet" href="{% url 'widget' %}">Explore Widget <span data-icon="external-link"></span></a>
       </div>
     </div>
     <div class="hero-product" aria-label="Glint Widget preview">
@@ -129,7 +130,7 @@
   <div class="story-shell closing-grid">
     <p class="section-code">WIDGET / STUDIO / COMMUNITY</p>
     <h2>Give the work<br>what comes next.</h2>
-    <div class="closing-actions"><a class="button button-light" href="{% url 'studio' %}">Open Glint Studio ↗</a><a class="button button-quiet" href="{% url 'widget' %}">Explore Widget</a></div>
+    <div class="closing-actions"><a class="button button-light" href="{% url 'studio' %}">Open Glint Studio <span data-icon="arrow-right"></span></a><a class="button button-quiet" href="{% url 'widget' %}">Explore Widget <span data-icon="external-link"></span></a></div>
   </div>
 </section>
 {% endblock %}
