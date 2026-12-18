@@ -1,0 +1,18 @@
+{% extends "studio/base.html" %}
+{% block title %}Create widget — Glint Studio{% endblock %}
+{% block page_name %}Create widget{% endblock %}
+{% block content %}
+<section class="studio-page-heading">
+  <p class="section-code">GLINT / WIDGETS / CREATE</p>
+  <h1>Create a widget</h1>
+  <p>Choose one of your projects and configure the supported widget options.</p>
+</section>
+<form class="studio-form" method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <div class="studio-form-actions">
+    <button class="button button-light" type="submit">Create widget</button>
+    <a class="button button-quiet" href="{% url 'widgets:studio_widgets' %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

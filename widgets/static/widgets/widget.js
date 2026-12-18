@@ -31,6 +31,7 @@
 
   var initializedContainers = "glintWidgetInitialized";
   var floatingId = "glint-widget-floating";
+  var previewMode = false;
 
   function repositoryLink(value) {
     try {
@@ -102,7 +103,7 @@
   }
 
   function sendEvent(apiBase, publicId, eventType) {
-    if (!isValidPublicId(publicId)) return;
+    if (previewMode || !isValidPublicId(publicId)) return;
     fetch(apiBase.replace(/\/$/, "") + "/api/v1/widgets/" + publicId + "/events/", {
       method: "POST",
       credentials: "omit",
@@ -444,6 +445,7 @@
   function initialize() {
     var script = document.currentScript || document.querySelector('script[src*="/static/widgets/widget.js"]');
     if (!script) return;
+    previewMode = script.getAttribute("data-glint-preview") === "1";
     var apiBase = script.getAttribute("data-glint-api-base") || scriptBase(script.src);
     var scriptUrl = new URL(script.src, window.location.href);
     var cssUrl = scriptUrl.origin + scriptUrl.pathname.replace(/widget\.js$/, "widget.css");

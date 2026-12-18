@@ -1,0 +1,37 @@
+{% extends "studio/base.html" %}
+{% block title %}Widgets — Glint Studio{% endblock %}
+{% block page_name %}Widgets{% endblock %}
+{% block content %}
+<section class="studio-page-heading studio-project-heading">
+  <div>
+    <p class="section-code">GLINT / WIDGETS</p>
+    <h1>Widgets</h1>
+    <p>Widget configurations owned through your projects.</p>
+  </div>
+  <a class="button button-light" href="{% url 'widgets:studio_widget_add' %}">Create widget</a>
+</section>
+{% if widgets %}
+<div class="studio-project-list">
+  {% for widget in widgets %}
+  <a class="studio-project-row" href="{% url 'widgets:studio_widget' widget.pk %}">
+    <span class="studio-list-mark">{{ widget.position|first|upper }}</span>
+    <span class="studio-project-copy">
+      <strong>{{ widget.project.name }}</strong>
+      <small>{{ widget.position|title }} · {{ widget.theme|title }}</small>
+      <span>{{ widget.message }}</span>
+    </span>
+    <span class="studio-project-meta">
+      <b>{% if widget.is_active %}Active{% else %}Inactive{% endif %}</b>
+      <small>{{ widget.public_id }}</small>
+    </span>
+  </a>
+  {% endfor %}
+</div>
+{% else %}
+<section class="studio-empty-inline studio-project-empty">
+  <h2>No widgets yet</h2>
+  <p>Create a widget for one of your projects.</p>
+  <a class="button button-light" href="{% url 'widgets:studio_widget_add' %}">Create your first widget</a>
+</section>
+{% endif %}
+{% endblock %}

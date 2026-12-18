@@ -1,0 +1,30 @@
+{% extends "studio/base.html" %}
+{% block title %}Configure widget — Glint Studio{% endblock %}
+{% block page_name %}Configure widget{% endblock %}
+{% block content %}
+<section class="studio-project-hero">
+  <div>
+    <p class="section-code">GLINT / WIDGET / CONFIGURE</p>
+    <h1>{{ widget.project.name }}</h1>
+    <p class="studio-mono">{{ widget.public_id }}</p>
+  </div>
+  <div class="studio-project-actions">
+    <a class="button button-quiet" href="{% url 'widgets:studio_widget_preview' widget.pk %}">Preview</a>
+    <a class="button button-quiet" href="{% url 'widgets:studio_widget_embed' widget.pk %}">Embed code</a>
+    <a class="button button-danger" href="{% url 'widgets:studio_widget_delete' widget.pk %}">Delete</a>
+  </div>
+</section>
+<section class="studio-widget-editor">
+  <form class="studio-form" method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <div class="studio-form-actions">
+      <button class="button button-light" type="submit">Save configuration</button>
+    </div>
+  </form>
+  <div class="studio-widget-preview">
+    <p class="section-code">ACTUAL WIDGET PREVIEW</p>
+    <iframe title="Glint widget preview" srcdoc="{{ preview_document }}" loading="lazy"></iframe>
+  </div>
+</section>
+{% endblock %}

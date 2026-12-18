@@ -13,6 +13,7 @@
       {% csrf_token %}
       <button class="button button-quiet" type="submit">Refresh GitHub</button>
     </form>
+    <a class="button button-light" href="{% url 'widgets:studio_widget_add' %}?project={{ project.pk }}">Create widget</a>
     <a class="button button-quiet" href="{% url 'projects:studio_project_edit' project.pk %}">Edit</a>
     <a class="button button-danger" href="{% url 'projects:studio_project_delete' project.pk %}">Delete</a>
   </div>
@@ -38,7 +39,7 @@
     {% if widgets %}
     <div class="studio-list">
       {% for widget in widgets %}
-      <a class="studio-list-row" href="/api/v1/widgets/{{ widget.public_id }}/">
+      <a class="studio-list-row" href="{% url 'widgets:studio_widget' widget.pk %}">
         <span class="studio-list-mark">{{ widget.position|first|upper }}</span>
         <span class="studio-list-copy">
           <strong>{{ widget.position|title }} · {{ widget.theme|title }}</strong>

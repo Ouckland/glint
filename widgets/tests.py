@@ -1,6 +1,7 @@
 import uuid
 from unittest.mock import patch
 
+from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.core.cache import cache
 from django.test import TestCase
@@ -235,3 +236,134 @@ class WidgetEventTests(TestCase):
         response = self.client.get("/api/v1/widgets/events/")
 
         self.assertIn(response.status_code, (404, 405))
+
+
+class StudioWidgetManagementTests(TestCase):
+    def setUp(self):
+        self.owner = User.objects.create_user("owner", password="test-password")
+        self.other = User.objects.create_user("other", password="test-password")
+        self.project = Project.objects.create(
+            owner=self.owner,
+            name="Owned project",
+            slug="owned-project",
+            repository_url="https://github.com/example/owned-project",
+        )
+        self.widget = WidgetConfig.objects.create(project=self.project)
+        self.client.force_login(self.owner)
+
+    def test_widget_list_is_owner_scoped(self):
+        other_project = Project.objects.create(
+            owner=self.other,
+            name="Other project",
+            slug="other-project",
+            repository_url="https://github.com/example/other-project",
+        )
+        WidgetConfig.objects.create(project=other_project)
+
+        response = self.client.get("/studio/app/widgets/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Owned project")
+        self.assertNotContains(response, "Other project")
+
+    def test_create_widget_assigns_owned_project(self):
+        response = self.client.post(
+            "/studio/app/widgets/add/",
+            {
+                "project": str(self.project.pk),
+                "position": "floating",
+                "theme": "dark",
+                "message": "Support this project",
+                "button_label": "View on GitHub",
+                "show_star_count": "on",
+                "is_active": "on",
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+        widget = WidgetConfig.objects.get(
+            project=self.project,
+            position="floating",
+            theme="dark",
+        )
+        self.assertEqual(widget.message, "Support this project")
+
+    def test_cross_user_project_cannot_be_selected(self):
+        other_project = Project.objects.create(
+            owner=self.other,
+            name="Other project",
+            slug="other-project",
+            repository_url="https://github.com/example/other-project",
+        )
+
+        response = self.client.post(
+            "/studio/app/widgets/add/",
+            {
+                "project": str(other_project.pk),
+                "position": "inline",
+                "theme": "light",
+                "message": "Support",
+                "button_label": "Star",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(
+            WidgetConfig.objects.filter(project=other_project).exists()
+        )
+
+    def test_edit_widget_configuration(self):
+        response = self.client.post(
+            f"/studio/app/widgets/{self.widget.pk}/",
+            {
+                "position": "floating",
+                "theme": "dark",
+                "message": "Updated message",
+                "button_label": "Updated label",
+                "show_star_count": "on",
+                "is_active": "on",
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.widget.refresh_from_db()
+        self.assertEqual(self.widget.position, "floating")
+        self.assertEqual(self.widget.theme, "dark")
+        self.assertEqual(self.widget.message, "Updated message")
+
+    def test_cross_user_widget_returns_404(self):
+        self.client.force_login(self.other)
+
+        response = self.client.get(
+            f"/studio/app/widgets/{self.widget.pk}/"
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_preview_and_embed_render(self):
+        preview = self.client.get(
+            f"/studio/app/widgets/{self.widget.pk}/preview/"
+        )
+        embed = self.client.get(
+            f"/studio/app/widgets/{self.widget.pk}/embed/"
+        )
+
+        self.assertEqual(preview.status_code, 200)
+        self.assertContains(preview, "data-glint-preview")
+        self.assertEqual(embed.status_code, 200)
+        self.assertContains(embed, "data-glint-widget")
+        self.assertContains(embed, "data-glint-position")
+
+    def test_delete_widget_and_events(self):
+        WidgetEvent.objects.create(
+            widget=self.widget,
+            event_type=WidgetEvent.EventType.IMPRESSION,
+            origin_domain="example.com",
+        )
+
+        response = self.client.post(
+            f"/studio/app/widgets/{self.widget.pk}/delete/"
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertFalse(WidgetConfig.objects.filter(pk=self.widget.pk).exists())

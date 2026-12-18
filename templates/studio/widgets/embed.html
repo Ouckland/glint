@@ -1,0 +1,23 @@
+{% extends "studio/base.html" %}
+{% block title %}Embed widget — Glint Studio{% endblock %}
+{% block page_name %}Embed code{% endblock %}
+{% block content %}
+<section class="studio-page-heading">
+  <p class="section-code">GLINT / WIDGET / EMBED</p>
+  <h1>Install {{ widget.project.name }}</h1>
+  <p>Use the snippet that matches your placement. The public widget ID is not an internal database ID.</p>
+</section>
+<section class="studio-embed-grid">
+  <article>
+    <h2>Inline</h2>
+    <pre class="studio-code" id="inline-code">{{ embed_snippets.inline }}</pre>
+    <button class="button button-quiet" type="button" data-copy="inline-code">Copy inline snippet</button>
+  </article>
+  <article>
+    <h2>Floating</h2>
+    <pre class="studio-code" id="floating-code">{{ embed_snippets.floating }}</pre>
+    <button class="button button-quiet" type="button" data-copy="floating-code">Copy floating snippet</button>
+  </article>
+</section>
+<p class="studio-copy-status" aria-live="polite"></p>
+{% endblock %}

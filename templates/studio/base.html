@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{% static 'glint/site.css' %}">
+  <script src="{% static 'glint/studio.js' %}" defer></script>
 </head>
 <body class="studio-app">
   <aside class="studio-sidebar">
@@ -21,7 +22,7 @@
       <span class="studio-nav-label">Workspace</span>
       <a href="{% url 'studio_app' %}">Overview</a>
       <a href="{% url 'projects:studio_projects' %}">Projects</a>
-      <span>Widgets</span>
+      <a href="{% url 'widgets:studio_widgets' %}">Widgets</a>
       <a href="{% url 'accounts:settings' %}">Settings</a>
     </nav>
   </aside>

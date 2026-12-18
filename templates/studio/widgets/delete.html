@@ -1,0 +1,17 @@
+{% extends "studio/base.html" %}
+{% block title %}Delete widget — Glint Studio{% endblock %}
+{% block page_name %}Delete widget{% endblock %}
+{% block content %}
+<section class="studio-page-heading">
+  <p class="section-code">GLINT / WIDGET / DELETE</p>
+  <h1>Delete widget?</h1>
+  <p>This permanently deletes the widget configuration and its recorded events.</p>
+</section>
+<form class="studio-form" method="post">
+  {% csrf_token %}
+  <div class="studio-form-actions">
+    <button class="button button-danger" type="submit">Delete widget</button>
+    <a class="button button-quiet" href="{% url 'widgets:studio_widget' widget.pk %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

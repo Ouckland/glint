@@ -9,7 +9,6 @@ from django.urls import include, path
 from config.views import (
     marketing_page,
     studio_app,
-    studio_widget,
 )
 
 
@@ -29,11 +28,7 @@ urlpatterns = [
     path("accounts/", include("accounts.urls")),
     path("studio/app/", studio_app, name="studio_app"),
     path("studio/app/projects/", include("projects.urls")),
-    path(
-        "studio/app/widgets/<uuid:widget_id>/",
-        studio_widget,
-        name="studio_widget",
-    ),
+    path("studio/app/widgets/", include("widgets.studio_urls")),
     path("admin/", admin.site.urls),
     path("api/v1/health/", health),
     path("api/v1/widgets/", include("widgets.urls")),

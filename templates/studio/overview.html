@@ -50,7 +50,7 @@
     {% if recent_events %}
     <div class="studio-list">
       {% for event in recent_events %}
-      <a class="studio-list-row" href="{% url 'studio_widget' event.widget.pk %}">
+      <a class="studio-list-row" href="{% url 'widgets:studio_widget' event.widget.pk %}">
         <span class="studio-event-dot studio-event-{{ event.event_type }}"></span>
         <span class="studio-list-copy">
           <strong>{{ event.widget.project.name }}</strong>

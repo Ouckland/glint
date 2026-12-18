@@ -48,13 +48,3 @@ def studio_app(request):
             "recent_events": recent_events,
         },
     )
-
-
-@login_required
-def studio_widget(request, widget_id):
-    widget = get_object_or_404(
-        WidgetConfig,
-        pk=widget_id,
-        project__owner=request.user,
-    )
-    return render(request, "studio/widget_foundation.html", {"widget": widget})

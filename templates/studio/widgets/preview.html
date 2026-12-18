@@ -1,0 +1,13 @@
+{% extends "studio/base.html" %}
+{% block title %}Widget preview — Glint Studio{% endblock %}
+{% block page_name %}Widget preview{% endblock %}
+{% block content %}
+<section class="studio-page-heading">
+  <p class="section-code">GLINT / WIDGET / PREVIEW</p>
+  <h1>{{ widget.project.name }}</h1>
+  <p>The preview uses the actual Glint widget engine. Analytics are excluded from preview traffic.</p>
+</section>
+<div class="studio-widget-preview studio-widget-preview-large">
+  <iframe title="Glint widget preview" srcdoc="{{ preview_document }}"></iframe>
+</div>
+{% endblock %}
