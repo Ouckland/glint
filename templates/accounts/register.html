@@ -4,6 +4,7 @@
 <section class="auth-card">
   <p class="section-code">GLINT / ACCOUNT</p>
   <h1>Create account</h1>
+  <a class="button" href="{% url 'accounts:github_start' %}">Continue with GitHub</a>
   <form method="post">
     {% csrf_token %}
     {{ form.as_p }}

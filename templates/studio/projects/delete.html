@@ -1,0 +1,21 @@
+{% extends "studio/base.html" %}
+{% block title %}Delete project — Glint Studio{% endblock %}
+{% block page_name %}Delete project{% endblock %}
+{% block content %}
+<section class="studio-page-heading">
+  <p class="section-code">GLINT / PROJECT / DELETE</p>
+  <h1>Delete {{ project.name }}?</h1>
+  <p>This permanently deletes the project and its associated widgets and widget events.</p>
+</section>
+<section class="studio-delete-summary">
+  <p><strong>{{ widget_count }}</strong> widget configuration(s)</p>
+  <p><strong>{{ event_count }}</strong> event record(s)</p>
+</section>
+<form class="studio-form" method="post">
+  {% csrf_token %}
+  <div class="studio-form-actions">
+    <button class="button button-danger" type="submit">Delete project</button>
+    <a class="button button-quiet" href="{% url 'projects:studio_project' project.pk %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

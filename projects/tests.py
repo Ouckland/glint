@@ -1,6 +1,7 @@
 from unittest.mock import Mock, patch
 
 import requests
+from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError
 from django.test import TestCase, override_settings
@@ -67,6 +68,30 @@ class ProjectModelTests(TestCase):
         project.repository_url = "https://example.com/owner/repo"
         with self.assertRaises(ValidationError):
             project.save()
+
+    def test_same_owner_cannot_register_duplicate_repository(self):
+        user = User.objects.create_user("owner", password="test-password")
+        first = self.project(slug="owned-first")
+        first.owner = user
+        first.save()
+        duplicate = self.project(slug="owned-duplicate")
+        duplicate.owner = user
+        duplicate.repository_url = "https://github.com/example/widget/"
+
+        with self.assertRaises(IntegrityError):
+            duplicate.save()
+
+    def test_different_owners_can_register_same_repository(self):
+        first_user = User.objects.create_user("first-owner", password="test-password")
+        second_user = User.objects.create_user("second-owner", password="test-password")
+        first = self.project(slug="first-owner-project")
+        first.owner = first_user
+        first.save()
+        second = self.project(slug="second-owner-project")
+        second.owner = second_user
+        second.save()
+
+        self.assertEqual(Project.objects.filter(github_owner="example", github_repo="widget").count(), 2)
 
 
 class GitHubRepositoryServiceTests(TestCase):

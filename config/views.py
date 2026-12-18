@@ -3,7 +3,7 @@ from django.shortcuts import get_object_or_404
 from django.shortcuts import render
 
 from projects.models import Project
-from widgets.models import WidgetConfig
+from widgets.models import WidgetConfig, WidgetEvent
 
 
 def marketing_page(request, page):
@@ -24,13 +24,30 @@ def marketing_page(request, page):
 
 @login_required
 def studio_app(request):
-    return render(request, "studio/foundation.html", {})
-
-
-@login_required
-def studio_project(request, project_id):
-    project = get_object_or_404(Project, pk=project_id, owner=request.user)
-    return render(request, "studio/project_foundation.html", {"project": project})
+    projects = Project.objects.filter(owner=request.user)
+    widgets = WidgetConfig.objects.filter(project__owner=request.user)
+    events = WidgetEvent.objects.filter(widget__project__owner=request.user)
+    recent_projects = projects.order_by("-updated_at")[:5]
+    recent_events = (
+        events.select_related("widget", "widget__project")
+        .order_by("-created_at")[:8]
+    )
+    return render(
+        request,
+        "studio/overview.html",
+        {
+            "project_count": projects.count(),
+            "widget_count": widgets.count(),
+            "impression_count": events.filter(
+                event_type=WidgetEvent.EventType.IMPRESSION
+            ).count(),
+            "click_count": events.filter(
+                event_type=WidgetEvent.EventType.CLICK
+            ).count(),
+            "recent_projects": recent_projects,
+            "recent_events": recent_events,
+        },
+    )
 
 
 @login_required

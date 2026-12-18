@@ -1,0 +1,79 @@
+{% extends "studio/base.html" %}
+{% block title %}Overview — Glint Studio{% endblock %}
+{% block page_name %}Overview{% endblock %}
+{% block content %}
+<section class="studio-page-heading studio-overview-heading">
+  <p class="section-code">GLINT / WORKSPACE</p>
+  <h1>Welcome back, {{ request.user.username }}.</h1>
+  <p>A live view of the projects, widgets and activity owned by this account.</p>
+</section>
+
+<section class="studio-metrics" aria-label="Studio summary">
+  <article><span>Projects</span><strong>{{ project_count }}</strong></article>
+  <article><span>Widgets</span><strong>{{ widget_count }}</strong></article>
+  <article><span>Impressions</span><strong>{{ impression_count }}</strong></article>
+  <article><span>CTA clicks</span><strong>{{ click_count }}</strong></article>
+</section>
+
+<section class="studio-overview-grid">
+  <div class="studio-panel">
+    <div class="studio-panel-heading">
+      <div><p class="section-code">RECENT / PROJECTS</p><h2>Recent projects</h2></div>
+      <span>{{ project_count }} total</span>
+    </div>
+    {% if recent_projects %}
+    <div class="studio-list">
+      {% for project in recent_projects %}
+      <a class="studio-list-row" href="{% url 'projects:studio_project' project.pk %}">
+        <span class="studio-list-mark">{{ project.name|first|upper }}</span>
+        <span class="studio-list-copy">
+          <strong>{{ project.name }}</strong>
+          <small>{{ project.github_owner }}/{{ project.github_repo }}</small>
+        </span>
+        <span class="studio-list-meta">{{ project.star_count }} ★</span>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="studio-empty-inline">
+      <h3>No projects yet</h3>
+      <p>Project creation is available in the next Studio phase.</p>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="studio-panel">
+    <div class="studio-panel-heading">
+      <div><p class="section-code">RECENT / ACTIVITY</p><h2>Widget activity</h2></div>
+      <span>{{ impression_count|add:click_count }} events</span>
+    </div>
+    {% if recent_events %}
+    <div class="studio-list">
+      {% for event in recent_events %}
+      <a class="studio-list-row" href="{% url 'studio_widget' event.widget.pk %}">
+        <span class="studio-event-dot studio-event-{{ event.event_type }}"></span>
+        <span class="studio-list-copy">
+          <strong>{{ event.widget.project.name }}</strong>
+          <small>{{ event.get_event_type_display }} · {{ event.origin_domain }}</small>
+        </span>
+        <span class="studio-list-meta">{{ event.created_at|date:"M j, H:i" }}</span>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="studio-empty-inline">
+      <h3>No widget activity yet</h3>
+      <p>Impressions and CTA clicks will appear here when widgets receive traffic.</p>
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+<section class="studio-actions">
+  <div>
+    <p class="section-code">ACCOUNT</p>
+    <h2>Workspace controls</h2>
+  </div>
+  <a class="button button-quiet" href="{% url 'accounts:settings' %}">Account settings</a>
+</section>
+{% endblock %}

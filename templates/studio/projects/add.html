@@ -1,0 +1,18 @@
+{% extends "studio/base.html" %}
+{% block title %}Add project — Glint Studio{% endblock %}
+{% block page_name %}Add project{% endblock %}
+{% block content %}
+<section class="studio-page-heading">
+  <p class="section-code">GLINT / PROJECTS / ADD</p>
+  <h1>Add a GitHub repository</h1>
+  <p>Glint will validate the public repository and retrieve its metadata.</p>
+</section>
+<form class="studio-form" method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <div class="studio-form-actions">
+    <button class="button button-light" type="submit">Add project</button>
+    <a class="button button-quiet" href="{% url 'projects:studio_projects' %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

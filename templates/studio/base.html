@@ -19,18 +19,33 @@
     </a>
     <nav class="studio-nav" aria-label="Studio navigation">
       <span class="studio-nav-label">Workspace</span>
-      <a class="is-active" href="{% url 'studio_app' %}">Overview</a>
-      <span>Projects</span>
+      <a href="{% url 'studio_app' %}">Overview</a>
+      <a href="{% url 'projects:studio_projects' %}">Projects</a>
       <span>Widgets</span>
-      <span>Settings</span>
+      <a href="{% url 'accounts:settings' %}">Settings</a>
     </nav>
   </aside>
   <div class="studio-main">
     <header class="studio-header">
       <div><span class="studio-context">Studio</span><strong>{% block page_name %}Overview{% endblock %}</strong></div>
-      <div class="studio-account">{{ request.user.username|default:"Account" }}</div>
+      <div class="studio-account">
+        <span>{{ request.user.username|default:"Account" }}</span>
+        <form method="post" action="{% url 'accounts:logout' %}">
+          {% csrf_token %}
+          <button type="submit">Sign out</button>
+        </form>
+      </div>
     </header>
-    <main class="studio-content">{% block content %}{% endblock %}</main>
+    <main class="studio-content">
+      {% if messages %}
+      <div class="studio-messages" aria-live="polite">
+        {% for message in messages %}
+        <p class="studio-message studio-message-{{ message.tags }}">{{ message }}</p>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </main>
   </div>
 </body>
 </html>

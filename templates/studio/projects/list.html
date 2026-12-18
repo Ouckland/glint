@@ -1,0 +1,38 @@
+{% extends "studio/base.html" %}
+{% block title %}Projects — Glint Studio{% endblock %}
+{% block page_name %}Projects{% endblock %}
+{% block content %}
+<section class="studio-page-heading studio-project-heading">
+  <div>
+    <p class="section-code">GLINT / PROJECTS</p>
+    <h1>Projects</h1>
+    <p>Public GitHub repositories managed by this account.</p>
+  </div>
+  <a class="button button-light" href="{% url 'projects:studio_project_add' %}">Add project</a>
+</section>
+
+{% if projects %}
+<div class="studio-project-list">
+  {% for project in projects %}
+  <a class="studio-project-row" href="{% url 'projects:studio_project' project.pk %}">
+    <span class="studio-list-mark">{{ project.name|first|upper }}</span>
+    <span class="studio-project-copy">
+      <strong>{{ project.name }}</strong>
+      <small>{{ project.github_owner }}/{{ project.github_repo }}</small>
+      {% if project.description %}<span>{{ project.description|truncatechars:120 }}</span>{% endif %}
+    </span>
+    <span class="studio-project-meta">
+      <b>{{ project.star_count }} ★</b>
+      <small>{% if project.last_synced_at %}Synced {{ project.last_synced_at|timesince }} ago{% else %}Not synced{% endif %}</small>
+    </span>
+  </a>
+  {% endfor %}
+</div>
+{% else %}
+<section class="studio-empty-inline studio-project-empty">
+  <h2>No projects yet</h2>
+  <p>Add a public GitHub repository to begin configuring widgets.</p>
+  <a class="button button-light" href="{% url 'projects:studio_project_add' %}">Add your first project</a>
+</section>
+{% endif %}
+{% endblock %}

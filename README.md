@@ -308,7 +308,7 @@ python manage.py check
 python manage.py test --settings=config.test_settings
 ```
 
-PostgreSQL migrations require a running PostgreSQL server and a valid `DATABASE_URL`.
+Development uses SQLite automatically when `DEBUG=True`. Production uses PostgreSQL and requires a valid `DATABASE_URL` with `DEBUG=False`.
 
 ## Render deployment
 

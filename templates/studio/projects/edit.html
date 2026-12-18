@@ -1,0 +1,18 @@
+{% extends "studio/base.html" %}
+{% block title %}Edit project — Glint Studio{% endblock %}
+{% block page_name %}Edit project{% endblock %}
+{% block content %}
+<section class="studio-page-heading">
+  <p class="section-code">GLINT / PROJECT / EDIT</p>
+  <h1>Edit {{ project.name }}</h1>
+  <p>GitHub repository identity and metadata remain managed through synchronization.</p>
+</section>
+<form class="studio-form" method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <div class="studio-form-actions">
+    <button class="button button-light" type="submit">Save changes</button>
+    <a class="button button-quiet" href="{% url 'projects:studio_project' project.pk %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

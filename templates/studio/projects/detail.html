@@ -1,0 +1,59 @@
+{% extends "studio/base.html" %}
+{% block title %}{{ project.name }} — Glint Studio{% endblock %}
+{% block page_name %}Project{% endblock %}
+{% block content %}
+<section class="studio-project-hero">
+  <div>
+    <p class="section-code">GLINT / PROJECT</p>
+    <h1>{{ project.name }}</h1>
+    <p class="studio-mono">{{ project.github_owner }}/{{ project.github_repo }}</p>
+  </div>
+  <div class="studio-project-actions">
+    <form method="post" action="{% url 'projects:studio_project_refresh' project.pk %}">
+      {% csrf_token %}
+      <button class="button button-quiet" type="submit">Refresh GitHub</button>
+    </form>
+    <a class="button button-quiet" href="{% url 'projects:studio_project_edit' project.pk %}">Edit</a>
+    <a class="button button-danger" href="{% url 'projects:studio_project_delete' project.pk %}">Delete</a>
+  </div>
+</section>
+
+<section class="studio-project-grid">
+  <div class="studio-panel">
+    <p class="section-code">REPOSITORY</p>
+    <dl class="studio-details">
+      <div><dt>Repository</dt><dd><a href="{{ project.repository_url }}" target="_blank" rel="noopener noreferrer">{{ project.repository_url }}</a></dd></div>
+      <div><dt>Star count</dt><dd>{{ project.star_count }} ★</dd></div>
+      <div><dt>Language</dt><dd>{{ project.language|default:"Not reported" }}</dd></div>
+      <div><dt>Last sync</dt><dd>{% if project.last_synced_at %}{{ project.last_synced_at|date:"M j, Y H:i" }}{% else %}Never{% endif %}</dd></div>
+    </dl>
+    {% if project.description %}<p class="studio-project-description">{{ project.description }}</p>{% endif %}
+  </div>
+
+  <div class="studio-panel">
+    <div class="studio-panel-heading">
+      <div><p class="section-code">WIDGETS</p><h2>Associated widgets</h2></div>
+      <span>{{ widgets|length }} total</span>
+    </div>
+    {% if widgets %}
+    <div class="studio-list">
+      {% for widget in widgets %}
+      <a class="studio-list-row" href="/api/v1/widgets/{{ widget.public_id }}/">
+        <span class="studio-list-mark">{{ widget.position|first|upper }}</span>
+        <span class="studio-list-copy">
+          <strong>{{ widget.position|title }} · {{ widget.theme|title }}</strong>
+          <small>{{ widget.public_id }}</small>
+        </span>
+        <span class="studio-list-meta">{% if widget.is_active %}Active{% else %}Inactive{% endif %}</span>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="studio-empty-inline">
+      <h3>No widgets yet</h3>
+      <p>Widget management is available in the next Studio phase.</p>
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

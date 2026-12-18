@@ -2,9 +2,11 @@ from django.test import SimpleTestCase
 from django.urls import reverse
 from django.contrib.auth.models import User
 from django.test import TestCase
+from unittest.mock import patch
 
 from projects.models import Project
-from widgets.models import WidgetConfig
+from widgets.models import WidgetConfig, WidgetEvent
+from projects.services.github import GitHubRepositoryNotFound
 
 
 class HealthEndpointTests(SimpleTestCase):
@@ -67,3 +69,250 @@ class StudioAuthorizationTests(TestCase):
 
         self.assertEqual(project_response.status_code, 404)
         self.assertEqual(widget_response.status_code, 404)
+
+
+class StudioOverviewTests(TestCase):
+    def setUp(self):
+        self.owner = User.objects.create_user("owner", password="test-password")
+        self.other = User.objects.create_user("other", password="test-password")
+        self.project = Project.objects.create(
+            owner=self.owner,
+            name="Owned project",
+            slug="owned-project",
+            repository_url="https://github.com/example/owned-project",
+        )
+        self.widget = WidgetConfig.objects.create(project=self.project)
+        WidgetEvent.objects.create(
+            widget=self.widget,
+            event_type=WidgetEvent.EventType.IMPRESSION,
+            origin_domain="example.com",
+        )
+        WidgetEvent.objects.create(
+            widget=self.widget,
+            event_type=WidgetEvent.EventType.CLICK,
+            origin_domain="example.com",
+        )
+        ownerless = Project.objects.create(
+            name="Legacy project",
+            slug="legacy-project",
+            repository_url="https://github.com/example/legacy-project",
+        )
+        WidgetConfig.objects.create(project=ownerless)
+        other_project = Project.objects.create(
+            owner=self.other,
+            name="Other project",
+            slug="other-project",
+            repository_url="https://github.com/example/other-project",
+        )
+        WidgetConfig.objects.create(project=other_project)
+
+    def test_overview_uses_owner_scoped_real_data(self):
+        self.client.force_login(self.owner)
+
+        response = self.client.get("/studio/app/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["project_count"], 1)
+        self.assertEqual(response.context["widget_count"], 1)
+        self.assertEqual(response.context["impression_count"], 1)
+        self.assertEqual(response.context["click_count"], 1)
+        self.assertEqual(list(response.context["recent_projects"]), [self.project])
+
+    def test_ownerless_and_other_user_data_are_excluded(self):
+        self.client.force_login(self.owner)
+
+        response = self.client.get("/studio/app/")
+
+        self.assertNotContains(response, "Legacy project")
+        self.assertNotContains(response, "Other project")
+
+    def test_empty_account_has_useful_empty_states(self):
+        empty_user = User.objects.create_user(
+            "empty-owner",
+            password="test-password",
+        )
+        self.client.force_login(empty_user)
+
+        response = self.client.get("/studio/app/")
+
+        self.assertContains(response, "No projects yet")
+        self.assertContains(response, "No widget activity yet")
+
+
+class StudioProjectManagementTests(TestCase):
+    def setUp(self):
+        self.owner = User.objects.create_user("owner", password="test-password")
+        self.other = User.objects.create_user("other", password="test-password")
+        self.project = Project.objects.create(
+            owner=self.owner,
+            name="Owned project",
+            slug="owned-project",
+            repository_url="https://github.com/example/owned-project",
+            github_owner="example",
+            github_repo="owned-project",
+            star_count=8,
+        )
+        self.client.force_login(self.owner)
+
+    def test_project_list_empty_state(self):
+        Project.objects.filter(owner=self.owner).delete()
+
+        response = self.client.get("/studio/app/projects/")
+
+        self.assertContains(response, "No projects yet")
+
+    def test_project_list_is_owner_scoped(self):
+        other_project = Project.objects.create(
+            owner=self.other,
+            name="Other project",
+            slug="other-project",
+            repository_url="https://github.com/example/other-project",
+        )
+
+        response = self.client.get("/studio/app/projects/")
+
+        self.assertContains(response, "Owned project")
+        self.assertNotContains(response, "Other project")
+
+    @patch("projects.views.GitHubRepositoryService")
+    def test_project_creation_assigns_owner_and_metadata(self, service_cls):
+        service_cls.return_value.get_repository.return_value = {
+            "name": "Example Project",
+            "repository_url": "https://github.com/example/example-project",
+            "description": "Example description",
+            "language": "Python",
+            "star_count": 42,
+        }
+
+        response = self.client.post(
+            "/studio/app/projects/add/",
+            {"repository_url": "https://github.com/example/example-project"},
+        )
+
+        project = Project.objects.get(
+            owner=self.owner,
+            github_owner="example",
+            github_repo="example-project",
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(project.name, "Example Project")
+        self.assertEqual(project.star_count, 42)
+
+    def test_invalid_repository_url_is_rejected(self):
+        response = self.client.post(
+            "/studio/app/projects/add/",
+            {"repository_url": "https://example.com/example/project"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "github.com")
+
+    @patch("projects.views.GitHubRepositoryService")
+    def test_nonexistent_repository_is_reported(self, service_cls):
+        service_cls.return_value.get_repository.side_effect = (
+            GitHubRepositoryNotFound("Repository not found")
+        )
+
+        response = self.client.post(
+            "/studio/app/projects/add/",
+            {"repository_url": "https://github.com/example/missing"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Repository not found")
+
+    @patch("projects.views.GitHubRepositoryService")
+    def test_duplicate_repository_is_rejected(self, service_cls):
+        response = self.client.post(
+            "/studio/app/projects/add/",
+            {"repository_url": "https://github.com/example/owned-project"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "already added")
+        service_cls.assert_not_called()
+
+    @patch("projects.views.GitHubRepositoryService")
+    def test_different_owner_can_add_same_repository(self, service_cls):
+        service_cls.return_value.get_repository.return_value = {
+            "name": "Owned project",
+            "repository_url": "https://github.com/example/owned-project",
+            "description": "",
+            "language": "",
+            "star_count": 8,
+        }
+        self.client.force_login(self.other)
+
+        response = self.client.post(
+            "/studio/app/projects/add/",
+            {"repository_url": "https://github.com/example/owned-project"},
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(
+            Project.objects.filter(
+                owner=self.other,
+                github_owner="example",
+                github_repo="owned-project",
+            ).exists()
+        )
+
+    def test_cross_user_project_access_returns_404(self):
+        self.client.force_login(self.other)
+
+        response = self.client.get(
+            f"/studio/app/projects/{self.project.pk}/"
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+    @patch("projects.views.synchronize_project")
+    def test_refresh_success(self, synchronize):
+        response = self.client.post(
+            f"/studio/app/projects/{self.project.pk}/refresh/"
+        )
+
+        self.assertEqual(response.status_code, 302)
+        synchronize.assert_called_once_with(self.project, force=True)
+
+    @patch("projects.views.synchronize_project")
+    def test_refresh_failure_preserves_project(self, synchronize):
+        synchronize.side_effect = GitHubRepositoryNotFound("Not found")
+
+        response = self.client.post(
+            f"/studio/app/projects/{self.project.pk}/refresh/"
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.project.refresh_from_db()
+        self.assertEqual(self.project.star_count, 8)
+
+    def test_owner_can_edit_project_name_and_slug(self):
+        response = self.client.post(
+            f"/studio/app/projects/{self.project.pk}/edit/",
+            {
+                "name": "Updated project",
+                "slug": "updated-project",
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.project.refresh_from_db()
+        self.assertEqual(self.project.name, "Updated project")
+        self.assertEqual(self.project.slug, "updated-project")
+
+    def test_delete_cascades_widgets_and_events(self):
+        widget = WidgetConfig.objects.create(project=self.project)
+        WidgetEvent.objects.create(
+            widget=widget,
+            event_type=WidgetEvent.EventType.IMPRESSION,
+            origin_domain="example.com",
+        )
+
+        response = self.client.post(
+            f"/studio/app/projects/{self.project.pk}/delete/"
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertFalse(Project.objects.filter(pk=self.project.pk).exists())
+        self.assertFalse(WidgetConfig.objects.filter(pk=widget.pk).exists())
