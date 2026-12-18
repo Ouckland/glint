@@ -113,7 +113,7 @@
     }).catch(function () {});
   }
 
-  function applyStyles(shadow, cssUrl) {
+  function applyStyles(shadow) {
     var style = document.createElement("style");
     style.textContent =
       ":host{display:block;width:100%;max-width:100%;color:#18181b;font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif}:host([data-glint-mode=floating]){position:fixed;right:16px;bottom:16px;z-index:2147483000;width:min(380px,calc(100vw - 32px))}" +
@@ -141,10 +141,6 @@
       "button:focus-visible,a:focus-visible{outline:3px solid #6366f1;outline-offset:2px}" +
       "@media(max-width:480px){:host([data-glint-mode=floating]){right:12px;bottom:max(12px,env(safe-area-inset-bottom));left:12px;width:auto}.glint-card--floating{max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain}.glint-launcher{min-height:44px;margin-left:auto}.glint-card__header{padding:12px 13px}.glint-card__body{padding:15px 13px 13px}.glint-action,.glint-view-repository{min-height:44px}}";
     shadow.appendChild(style);
-    fetch(cssUrl, { credentials: "omit" })
-      .then(function (response) { return response.ok ? response.text() : ""; })
-      .then(function (css) { if (css) style.textContent = css; })
-      .catch(function () {});
   }
 
   function createStateCard(text, theme) {
@@ -286,14 +282,14 @@
     return card;
   }
 
-  function addStyles(shadow, cssUrl) {
-    applyStyles(shadow, cssUrl);
+  function addStyles(shadow) {
+    applyStyles(shadow);
   }
 
   function renderInline(host, configuration, cssUrl, publicId, apiBase) {
     var shadow = host.shadowRoot || host.attachShadow({ mode: "open" });
     shadow.replaceChildren();
-    addStyles(shadow, cssUrl);
+    addStyles(shadow);
     host.setAttribute("data-theme", configuration.widget.theme === "dark" ? "dark" : "light");
     shadow.appendChild(cardMarkup(host, configuration, false, publicId, apiBase, cssUrl));
   }
@@ -350,7 +346,7 @@
   function renderFloating(host, configuration, cssUrl, publicId, apiBase) {
     var shadow = host.shadowRoot || host.attachShadow({ mode: "open" });
     shadow.replaceChildren();
-    addStyles(shadow, cssUrl);
+    addStyles(shadow);
     host.setAttribute("data-theme", configuration.widget.theme === "dark" ? "dark" : "light");
 
     var panel = document.createElement("div");
@@ -410,7 +406,7 @@
   function createState(host, text, cssUrl) {
     var shadow = host.shadowRoot || host.attachShadow({ mode: "open" });
     shadow.replaceChildren();
-    addStyles(shadow, cssUrl);
+    addStyles(shadow);
     shadow.appendChild(createStateCard(text));
   }
 

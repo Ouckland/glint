@@ -310,6 +310,14 @@ python manage.py test --settings=config.test_settings
 
 Development uses SQLite automatically when `DEBUG=True`. Production uses PostgreSQL and requires a valid `DATABASE_URL` with `DEBUG=False`.
 
+Authenticated Studio analytics are available at:
+
+- `/studio/app/widgets/analytics/`
+- `/studio/app/projects/<project-id>/analytics/`
+- `/studio/app/widgets/<widget-id>/analytics/`
+
+Analytics supports optional `from=YYYY-MM-DD` and `to=YYYY-MM-DD` query parameters.
+
 ## Render deployment
 
 Set the service to:

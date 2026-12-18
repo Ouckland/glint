@@ -1,11 +1,13 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.templatetags.static import static
+from django.utils.dateparse import parse_date
 
 from projects.models import Project
 from widgets.forms import WidgetCreateForm, WidgetEditForm
-from widgets.models import WidgetConfig
+from widgets.models import WidgetConfig, WidgetEvent
 
 
 def _owned_widget(request, widget_id):
@@ -30,6 +32,91 @@ def _embed_snippets(request, widget):
         "  defer></script>"
     )
     return {"inline": inline, "floating": floating}
+
+
+def _analytics_context(request, project_id=None, widget_id=None):
+    widgets = WidgetConfig.objects.filter(project__owner=request.user)
+    events = WidgetEvent.objects.filter(widget__project__owner=request.user)
+    selected_project = None
+    selected_widget = None
+
+    if project_id:
+        selected_project = get_object_or_404(
+            Project,
+            pk=project_id,
+            owner=request.user,
+        )
+        widgets = widgets.filter(project=selected_project)
+        events = events.filter(widget__project=selected_project)
+    if widget_id:
+        selected_widget = get_object_or_404(
+            WidgetConfig,
+            pk=widget_id,
+            project__owner=request.user,
+        )
+        widgets = widgets.filter(pk=selected_widget.pk)
+        events = events.filter(widget=selected_widget)
+
+    from_date = parse_date(request.GET.get("from", "") or "")
+    to_date = parse_date(request.GET.get("to", "") or "")
+    if (
+        (request.GET.get("from") and not from_date)
+        or (request.GET.get("to") and not to_date)
+    ):
+        messages.error(request, "Use YYYY-MM-DD for analytics date filters.")
+        from_date = to_date = None
+    if from_date:
+        events = events.filter(created_at__date__gte=from_date)
+    if to_date:
+        events = events.filter(created_at__date__lte=to_date)
+
+    impression_count = events.filter(
+        event_type=WidgetEvent.EventType.IMPRESSION
+    ).count()
+    click_count = events.filter(
+        event_type=WidgetEvent.EventType.CLICK
+    ).count()
+    click_through_rate = (
+        round((click_count / impression_count) * 100, 1)
+        if impression_count
+        else 0
+    )
+    impression_filter = Q(
+        events__event_type=WidgetEvent.EventType.IMPRESSION
+    )
+    click_filter = Q(events__event_type=WidgetEvent.EventType.CLICK)
+    if from_date:
+        impression_filter &= Q(events__created_at__date__gte=from_date)
+        click_filter &= Q(events__created_at__date__gte=from_date)
+    if to_date:
+        impression_filter &= Q(events__created_at__date__lte=to_date)
+        click_filter &= Q(events__created_at__date__lte=to_date)
+
+    widget_summaries = widgets.annotate(
+        impressions=Count(
+            "events",
+            filter=impression_filter,
+        ),
+        clicks=Count(
+            "events",
+            filter=click_filter,
+        ),
+    ).order_by("-updated_at")
+    recent_events = (
+        events.select_related("widget", "widget__project")
+        .order_by("-created_at")[:20]
+    )
+    return {
+        "selected_project": selected_project,
+        "selected_widget": selected_widget,
+        "from_date": request.GET.get("from", ""),
+        "to_date": request.GET.get("to", ""),
+        "impression_count": impression_count,
+        "click_count": click_count,
+        "click_through_rate": click_through_rate,
+        "widget_summaries": widget_summaries,
+        "recent_events": recent_events,
+    }
 
 
 def _preview_document(request, widget):
@@ -154,4 +241,31 @@ def widget_delete(request, widget_id):
         request,
         "studio/widgets/delete.html",
         {"widget": widget},
+    )
+
+
+@login_required
+def analytics(request):
+    return render(
+        request,
+        "studio/analytics.html",
+        _analytics_context(request),
+    )
+
+
+@login_required
+def widget_analytics(request, widget_id):
+    return render(
+        request,
+        "studio/analytics.html",
+        _analytics_context(request, widget_id=widget_id),
+    )
+
+
+@login_required
+def project_analytics(request, project_id):
+    return render(
+        request,
+        "studio/analytics.html",
+        _analytics_context(request, project_id=project_id),
     )

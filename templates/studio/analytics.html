@@ -1,0 +1,70 @@
+{% extends "studio/base.html" %}
+{% block title %}Analytics — Glint Studio{% endblock %}
+{% block page_name %}Analytics{% endblock %}
+{% block content %}
+<section class="studio-page-heading">
+  <p class="section-code">GLINT / ANALYTICS</p>
+  <h1>{% if selected_widget %}Widget analytics{% elif selected_project %}{{ selected_project.name }} analytics{% else %}Analytics{% endif %}</h1>
+  <p>Owner-scoped impressions and CTA clicks from the existing widget event data.</p>
+</section>
+
+<form class="studio-analytics-filter" method="get">
+  <label>From <input type="date" name="from" value="{{ from_date }}"></label>
+  <label>To <input type="date" name="to" value="{{ to_date }}"></label>
+  <button class="button button-quiet" type="submit">Apply range</button>
+</form>
+
+<section class="studio-metrics studio-analytics-metrics" aria-label="Analytics summary">
+  <article><span>Impressions</span><strong>{{ impression_count }}</strong></article>
+  <article><span>CTA clicks</span><strong>{{ click_count }}</strong></article>
+  <article><span>Click-through rate</span><strong>{{ click_through_rate }}%</strong></article>
+</section>
+
+<section class="studio-overview-grid">
+  <div class="studio-panel">
+    <div class="studio-panel-heading">
+      <div><p class="section-code">WIDGETS</p><h2>Widget summaries</h2></div>
+      <span>{{ widget_summaries|length }} widgets</span>
+    </div>
+    {% if widget_summaries %}
+    <div class="studio-list">
+      {% for widget in widget_summaries %}
+      <a class="studio-list-row" href="{% url 'widgets:studio_widget_analytics' widget.pk %}">
+        <span class="studio-list-mark">{{ widget.position|first|upper }}</span>
+        <span class="studio-list-copy">
+          <strong>{{ widget.project.name }}</strong>
+          <small>{{ widget.position|title }} · {{ widget.theme|title }}</small>
+        </span>
+        <span class="studio-list-meta">{{ widget.impressions }} / {{ widget.clicks }}</span>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="studio-empty-inline"><h3>No widget data</h3><p>Create a widget to begin collecting events.</p></div>
+    {% endif %}
+  </div>
+
+  <div class="studio-panel">
+    <div class="studio-panel-heading">
+      <div><p class="section-code">RECENT / EVENTS</p><h2>Recent activity</h2></div>
+      <span>{{ recent_events|length }} shown</span>
+    </div>
+    {% if recent_events %}
+    <div class="studio-list">
+      {% for event in recent_events %}
+      <div class="studio-list-row">
+        <span class="studio-event-dot studio-event-{{ event.event_type }}"></span>
+        <span class="studio-list-copy">
+          <strong>{{ event.widget.project.name }}</strong>
+          <small>{{ event.get_event_type_display }} · {{ event.origin_domain }}</small>
+        </span>
+        <span class="studio-list-meta">{{ event.created_at|date:"M j, H:i" }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="studio-empty-inline"><h3>No activity in this range</h3><p>Try widening the date range.</p></div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

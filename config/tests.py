@@ -2,6 +2,9 @@ from django.test import SimpleTestCase
 from django.urls import reverse
 from django.contrib.auth.models import User
 from django.test import TestCase
+from django.utils import timezone
+from datetime import timedelta
+from config.static_headers import add_widget_cors_headers
 from unittest.mock import patch
 
 from projects.models import Project
@@ -15,6 +18,30 @@ class HealthEndpointTests(SimpleTestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), {"status": "ok"})
+
+
+class StaticHeaderTests(SimpleTestCase):
+    def test_widget_static_assets_allow_cross_origin_fetch(self):
+        headers = {}
+
+        add_widget_cors_headers(
+            headers,
+            "/tmp/widget.css",
+            "/static/widgets/widget.css",
+        )
+
+        self.assertEqual(headers["Access-Control-Allow-Origin"], "*")
+
+    def test_other_static_assets_do_not_get_widget_cors_header(self):
+        headers = {}
+
+        add_widget_cors_headers(
+            headers,
+            "/tmp/site.css",
+            "/static/glint/site.css",
+        )
+
+        self.assertNotIn("Access-Control-Allow-Origin", headers)
 
 
 class MarketingPageTests(SimpleTestCase):
@@ -316,3 +343,92 @@ class StudioProjectManagementTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertFalse(Project.objects.filter(pk=self.project.pk).exists())
         self.assertFalse(WidgetConfig.objects.filter(pk=widget.pk).exists())
+
+
+class StudioAnalyticsTests(TestCase):
+    def setUp(self):
+        self.owner = User.objects.create_user("owner", password="test-password")
+        self.other = User.objects.create_user("other", password="test-password")
+        self.project = Project.objects.create(
+            owner=self.owner,
+            name="Owned project",
+            slug="owned-project",
+            repository_url="https://github.com/example/owned-project",
+        )
+        self.widget = WidgetConfig.objects.create(project=self.project)
+        WidgetEvent.objects.create(
+            widget=self.widget,
+            event_type=WidgetEvent.EventType.IMPRESSION,
+            origin_domain="example.com",
+        )
+        WidgetEvent.objects.create(
+            widget=self.widget,
+            event_type=WidgetEvent.EventType.CLICK,
+            origin_domain="example.com",
+        )
+        other_project = Project.objects.create(
+            owner=self.other,
+            name="Other project",
+            slug="other-project",
+            repository_url="https://github.com/example/other-project",
+        )
+        other_widget = WidgetConfig.objects.create(project=other_project)
+        WidgetEvent.objects.create(
+            widget=other_widget,
+            event_type=WidgetEvent.EventType.CLICK,
+            origin_domain="example.com",
+        )
+        self.client.force_login(self.owner)
+
+    def test_analytics_uses_owner_scoped_events(self):
+        response = self.client.get("/studio/app/widgets/analytics/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["impression_count"], 1)
+        self.assertEqual(response.context["click_count"], 1)
+        self.assertEqual(response.context["click_through_rate"], 100)
+
+    def test_widget_analytics_is_owner_scoped(self):
+        response = self.client.get(
+            f"/studio/app/widgets/{self.widget.pk}/analytics/"
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["selected_widget"], self.widget)
+
+    def test_cross_user_widget_analytics_returns_404(self):
+        other_widget = WidgetConfig.objects.filter(
+            project__owner=self.other
+        ).first()
+        self.client.force_login(self.other)
+
+        response = self.client.get(
+            f"/studio/app/widgets/{self.widget.pk}/analytics/"
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_invalid_date_filter_is_safe(self):
+        response = self.client.get(
+            "/studio/app/widgets/analytics/?from=invalid"
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["impression_count"], 1)
+
+    def test_date_filter_applies_to_widget_summaries(self):
+        old_event = WidgetEvent.objects.filter(
+            widget=self.widget,
+            event_type=WidgetEvent.EventType.IMPRESSION,
+        ).first()
+        WidgetEvent.objects.filter(pk=old_event.pk).update(
+            created_at=timezone.now() - timedelta(days=10)
+        )
+
+        response = self.client.get(
+            "/studio/app/widgets/analytics/?from="
+            + timezone.localdate().isoformat()
+        )
+
+        summary = response.context["widget_summaries"].get(pk=self.widget.pk)
+        self.assertEqual(summary.impressions, 0)

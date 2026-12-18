@@ -8,6 +8,7 @@ from projects.views import (
     project_list,
     project_refresh,
 )
+from widgets.studio_views import project_analytics
 
 
 app_name = "projects"
@@ -26,5 +27,10 @@ urlpatterns = [
         "<uuid:project_id>/delete/",
         project_delete,
         name="studio_project_delete",
+    ),
+    path(
+        "<uuid:project_id>/analytics/",
+        project_analytics,
+        name="studio_project_analytics",
     ),
 ]

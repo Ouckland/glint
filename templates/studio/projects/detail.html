@@ -14,6 +14,7 @@
       <button class="button button-quiet" type="submit">Refresh GitHub</button>
     </form>
     <a class="button button-light" href="{% url 'widgets:studio_widget_add' %}?project={{ project.pk }}">Create widget</a>
+    <a class="button button-quiet" href="{% url 'projects:studio_project_analytics' project.pk %}">Analytics</a>
     <a class="button button-quiet" href="{% url 'projects:studio_project_edit' project.pk %}">Edit</a>
     <a class="button button-danger" href="{% url 'projects:studio_project_delete' project.pk %}">Delete</a>
   </div>
