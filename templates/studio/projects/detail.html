@@ -6,14 +6,16 @@
   <div>
     <p class="section-code">GLINT / PROJECT</p>
     <h1>{{ project.name }}</h1>
-    <p class="studio-mono">{{ project.github_owner }}/{{ project.github_repo }}</p>
+    {% if project.repository_url %}<p class="studio-mono">{{ project.github_owner }}/{{ project.github_repo }}</p>{% else %}<p class="studio-mono">No GitHub repository connected</p>{% endif %}
   </div>
   <div class="studio-project-actions">
+    {% if project.repository_url %}
     <form method="post" action="{% url 'projects:studio_project_refresh' project.pk %}">
       {% csrf_token %}
       <button class="button button-quiet" type="submit">Refresh GitHub</button>
     </form>
     <a class="button button-light" href="{% url 'widgets:studio_widget_add' %}?project={{ project.pk }}">Create widget</a>
+    {% endif %}
     <a class="button button-quiet" href="{% url 'projects:studio_project_analytics' project.pk %}">Analytics</a>
     <a class="button button-quiet" href="{% url 'projects:studio_project_edit' project.pk %}">Edit</a>
     <a class="button button-danger" href="{% url 'projects:studio_project_delete' project.pk %}">Delete</a>
@@ -22,12 +24,17 @@
 
 <section class="studio-project-grid">
   <div class="studio-panel">
-    <p class="section-code">REPOSITORY</p>
+    <p class="section-code">{% if project.repository_url %}REPOSITORY{% else %}PROJECT DETAILS{% endif %}</p>
     <dl class="studio-details">
+      {% if project.repository_url %}
       <div><dt>Repository</dt><dd><a href="{{ project.repository_url }}" target="_blank" rel="noopener noreferrer">{{ project.repository_url }}</a></dd></div>
       <div><dt>Star count</dt><dd>{{ project.star_count }} ★</dd></div>
       <div><dt>Language</dt><dd>{{ project.language|default:"Not reported" }}</dd></div>
       <div><dt>Last sync</dt><dd>{% if project.last_synced_at %}{{ project.last_synced_at|date:"M j, Y H:i" }}{% else %}Never{% endif %}</dd></div>
+      {% else %}
+      <div><dt>GitHub</dt><dd>Not connected</dd></div>
+      <div><dt>Created</dt><dd>{{ project.created_at|date:"M j, Y" }}</dd></div>
+      {% endif %}
     </dl>
     {% if project.description %}<p class="studio-project-description">{{ project.description }}</p>{% endif %}
   </div>
@@ -53,8 +60,33 @@
     {% else %}
     <div class="studio-empty-inline">
       <h3>No widgets yet</h3>
-      <p>Widget management is available in the next Studio phase.</p>
+      {% if project.repository_url %}
+      <p>Create a widget for this GitHub-linked project from the actions above.</p>
+      {% else %}
+      <p>Connect a public GitHub repository to enable Glint Widget for this project.</p>
+      {% endif %}
     </div>
+    {% endif %}
+  </div>
+
+  <div class="studio-panel studio-community-panel">
+    <div class="studio-panel-heading">
+      <div><p class="section-code">COMMUNITY</p><h2>Share this project</h2></div>
+      {% if publication %}<span>{{ publication.get_publication_status_display }}</span>{% else %}<span>Not published</span>{% endif %}
+    </div>
+    <p class="studio-project-description">Create a public Community page for this project. Publishing does not change your Widget settings or analytics.</p>
+    {% if publication.publication_status == "published" %}
+    <div class="studio-project-actions">
+      <a class="button button-primary" href="{% url 'community:project_detail' publication.slug %}" target="_blank" rel="noopener noreferrer">View Community page</a>
+      <a class="button button-secondary" href="{% url 'community_studio:manage_project' project.pk %}">Manage publishing</a>
+    </div>
+    {% elif publication %}
+    <div class="studio-project-actions">
+      <a class="button button-primary" href="{% url 'community_studio:manage_project' project.pk %}">Continue Community setup</a>
+      <a class="button button-secondary" href="{% url 'community_studio:project_preview' project.pk %}">Preview draft</a>
+    </div>
+    {% else %}
+    <a class="button button-primary" href="{% url 'community_studio:manage_project' project.pk %}">Prepare for Community</a>
     {% endif %}
   </div>
 </section>

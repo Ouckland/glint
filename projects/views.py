@@ -5,6 +5,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.text import slugify
 
+from community.models import ProjectPublication
 from projects.forms import ProjectCreateForm, ProjectEditForm
 from projects.models import Project
 from projects.services.github import (
@@ -45,22 +46,31 @@ def project_add(request):
     if request.method == "POST" and form.is_valid():
         repository_url = form.cleaned_data["repository_url"]
         try:
-            from projects.github import parse_github_repository_url
+            if repository_url:
+                from projects.github import parse_github_repository_url
 
-            owner, repository = parse_github_repository_url(repository_url)
-            metadata = GitHubRepositoryService().get_repository(owner, repository)
+                owner, repository = parse_github_repository_url(repository_url)
+                metadata = GitHubRepositoryService().get_repository(owner, repository)
+                project_data = {
+                    "name": metadata["name"],
+                    "repository_url": metadata["repository_url"],
+                    "description": metadata["description"],
+                    "language": metadata["language"],
+                    "star_count": metadata["star_count"],
+                    "last_synced_at": timezone.now(),
+                    "github_owner": owner.lower(),
+                    "github_repo": repository.lower(),
+                }
+            else:
+                project_data = {
+                    "name": form.cleaned_data["name"],
+                    "repository_url": "",
+                }
             with transaction.atomic():
                 project = Project(
                     owner=request.user,
-                    name=metadata["name"],
-                    slug=_unique_slug(metadata["name"]),
-                    repository_url=metadata["repository_url"],
-                    github_owner=owner.lower(),
-                    github_repo=repository.lower(),
-                    description=metadata["description"],
-                    language=metadata["language"],
-                    star_count=metadata["star_count"],
-                    last_synced_at=timezone.now(),
+                    slug=_unique_slug(project_data["name"]),
+                    **project_data,
                 )
                 project.save()
             messages.success(request, "Project added.")
@@ -87,10 +97,15 @@ def project_detail(request, project_id):
         pk=project_id,
         owner=request.user,
     )
+    publication = ProjectPublication.objects.filter(project=project).first()
     return render(
         request,
         "studio/projects/detail.html",
-        {"project": project, "widgets": project.widgets.all()},
+        {
+            "project": project,
+            "widgets": project.widgets.all(),
+            "publication": publication,
+        },
     )
 
 
@@ -113,6 +128,9 @@ def project_edit(request, project_id):
 def project_refresh(request, project_id):
     project = get_object_or_404(Project, pk=project_id, owner=request.user)
     if request.method != "POST":
+        return redirect("projects:studio_project", project_id=project.pk)
+    if not project.repository_url:
+        messages.error(request, "Connect a GitHub repository before refreshing metadata.")
         return redirect("projects:studio_project", project_id=project.pk)
     try:
         synchronize_project(project, force=True)

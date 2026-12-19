@@ -1,0 +1,205 @@
+from pathlib import Path
+import uuid
+
+from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.core.validators import FileExtensionValidator
+from django.db import models
+from django.db.models import Q
+from django.utils.text import slugify
+
+from community.validators import validate_community_image
+from projects.models import Project
+
+
+IMAGE_EXTENSIONS = ["jpg", "jpeg", "png", "webp"]
+
+
+def profile_avatar_upload_to(instance, filename):
+    extension = Path(filename).suffix.lower().lstrip(".")
+    if extension not in IMAGE_EXTENSIONS:
+        extension = "jpg"
+    return f"avatars/{uuid.uuid4().hex}.{extension}"
+
+
+def project_cover_upload_to(instance, filename):
+    extension = Path(filename).suffix.lower().lstrip(".")
+    if extension not in IMAGE_EXTENSIONS:
+        extension = "jpg"
+    return f"project-covers/{uuid.uuid4().hex}.{extension}"
+
+
+class Technology(models.Model):
+    name = models.CharField(max_length=60)
+    slug = models.SlugField(max_length=80, unique=True)
+
+    class Meta:
+        ordering = ["name"]
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            self.slug = slugify(self.name)[:80] or f"technology-{uuid.uuid4().hex[:8]}"
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return self.name
+
+
+class Category(models.Model):
+    name = models.CharField(max_length=80)
+    slug = models.SlugField(max_length=100, unique=True)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["name"]
+        verbose_name_plural = "categories"
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            self.slug = slugify(self.name)[:100] or f"category-{uuid.uuid4().hex[:8]}"
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return self.name
+
+
+class DeveloperProfile(models.Model):
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="community_profile",
+    )
+    handle = models.SlugField(max_length=40, unique=True, null=True, blank=True)
+    display_name = models.CharField(max_length=80, blank=True)
+    bio = models.CharField(max_length=600, blank=True)
+    website_url = models.URLField(max_length=500, blank=True)
+    github_url = models.URLField(max_length=500, blank=True)
+    location = models.CharField(max_length=100, blank=True)
+    avatar = models.ImageField(
+        upload_to=profile_avatar_upload_to,
+        blank=True,
+        validators=[
+            FileExtensionValidator(IMAGE_EXTENSIONS),
+            validate_community_image,
+        ],
+    )
+    is_public = models.BooleanField(default=False)
+    technologies = models.ManyToManyField(
+        Technology,
+        blank=True,
+        related_name="developers",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(is_public=False)
+                | (Q(handle__isnull=False) & ~Q(handle="")),
+                name="community_public_profile_has_handle",
+            ),
+        ]
+
+    def clean(self):
+        super().clean()
+        if self.is_public and not self.handle:
+            raise ValidationError({"handle": "Choose a public profile handle first."})
+
+    def __str__(self):
+        return self.display_name or self.handle or self.user.username
+
+
+class ProjectPublication(models.Model):
+    class PublicationStatus(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        PUBLISHED = "published", "Published"
+        UNPUBLISHED = "unpublished", "Unpublished"
+
+    class ProjectStatus(models.TextChoices):
+        BUILDING = "building", "Building"
+        LAUNCHED = "launched", "Launched"
+        ARCHIVED = "archived", "Archived"
+
+    project = models.OneToOneField(
+        Project,
+        on_delete=models.CASCADE,
+        related_name="community_publication",
+    )
+    title = models.CharField(max_length=120)
+    slug = models.SlugField(max_length=160, unique=True)
+    short_description = models.CharField(max_length=240)
+    description = models.TextField(blank=True)
+    website_url = models.URLField(max_length=500, blank=True)
+    cover_image = models.ImageField(
+        upload_to=project_cover_upload_to,
+        blank=True,
+        validators=[
+            FileExtensionValidator(IMAGE_EXTENSIONS),
+            validate_community_image,
+        ],
+    )
+    category = models.ForeignKey(
+        Category,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="publications",
+    )
+    technologies = models.ManyToManyField(
+        Technology,
+        blank=True,
+        related_name="publications",
+    )
+    project_status = models.CharField(
+        max_length=10,
+        choices=ProjectStatus.choices,
+        default=ProjectStatus.BUILDING,
+    )
+    publication_status = models.CharField(
+        max_length=11,
+        choices=PublicationStatus.choices,
+        default=PublicationStatus.DRAFT,
+    )
+    published_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-published_at", "-updated_at"]
+        indexes = [
+            models.Index(
+                fields=["publication_status", "-published_at"],
+                name="community_pub_status_idx",
+            ),
+        ]
+
+    def clean(self):
+        super().clean()
+        if not self.project_id:
+            return
+        project = self.project
+        if project.owner_id is None:
+            raise ValidationError(
+                {"project": "Only projects with an account owner can be published."}
+            )
+        if self.publication_status == self.PublicationStatus.PUBLISHED:
+            has_public_profile = DeveloperProfile.objects.filter(
+                user_id=project.owner_id,
+                is_public=True,
+            ).exclude(handle__isnull=True).exclude(handle="").exists()
+            if not has_public_profile:
+                raise ValidationError(
+                    {
+                        "publication_status": (
+                            "Make your developer profile public before publishing."
+                        )
+                    }
+                )
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return self.title

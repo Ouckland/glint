@@ -2,23 +2,24 @@
 
 **Product:** Glint  
 **Target:** 2  
-**Status:** Planned  
-**Priority:** Next major development target  
+**Status:** Implemented
+**Priority:** Completed
 **Architecture:** Django monolith  
 **Frontend:** Django templates, HTML, CSS and vanilla JavaScript
 
 ---
 
-## Audit note
+## Current status
 
-This document is the supplied implementation reference. Preparation audit findings:
+This is the Studio implementation reference. Studio authentication, project
+ownership, project and Widget management, embed delivery, and analytics are
+implemented in the current codebase. This document's earlier phase-by-phase
+instructions describe the original build plan; verify shipped behavior against
+the application and tests.
 
-- `projects.Project` and `widgets.WidgetConfig` exist, but neither has user ownership.
-- Django authentication is installed, but no Studio account app/interface or Studio ownership policy exists.
-- Public Widget APIs and static embed delivery exist.
-- Studio should reuse these records/services; it should not create a separate project model.
-- Live GitHub star-count synchronization could not be conclusively verified in this audit environment.
-- Studio implementation should begin with authentication/ownership once its existing-data migration strategy is approved.
+Community is a separate product target. Public developer profiles and
+Studio-managed project publishing are implemented there; broader discovery and
+engagement features remain future work.
 
 ---
 
@@ -788,6 +789,7 @@ All private operations must be protected by authentication and ownership checks.
 
 The existing public Widget must continue working independently of Studio.
 
-Community remains a future target.
+Community remains a separate target: public profiles and project publishing
+exist, while broader discovery and engagement remain future work.
 
 **The objective is a useful, dependable management workspace — not a feature-heavy dashboard.**

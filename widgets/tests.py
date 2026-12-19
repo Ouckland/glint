@@ -43,6 +43,17 @@ class WidgetConfigModelTests(TestCase):
                 theme="blue",
             )
 
+    def test_widget_requires_a_github_linked_project(self):
+        user = User.objects.create_user("standalone-owner", password="test-password")
+        project = Project.objects.create(
+            owner=user,
+            name="Standalone project",
+            slug="standalone-project",
+        )
+
+        with self.assertRaises(ValidationError):
+            WidgetConfig.objects.create(project=project)
+
 
 class PublicWidgetConfigurationTests(TestCase):
     def setUp(self):

@@ -659,3 +659,5 @@ html[data-studio-sidebar-collapsed="true"] .studio-sidebar-footer .studio-sign-o
   html { scroll-behavior:auto; }
   *,*::before,*::after { transition-duration:.01ms!important; animation-duration:.01ms!important; }
 }
+
+.studio-community-panel { grid-column:1 / -1; }

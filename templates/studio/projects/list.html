@@ -6,7 +6,7 @@
   <div>
     <p class="section-code">GLINT / PROJECTS</p>
     <h1>Projects</h1>
-    <p>Public GitHub repositories managed by this account.</p>
+    <p>Projects managed by this account. A GitHub repository is optional.</p>
   </div>
   <a class="button button-light" href="{% url 'projects:studio_project_add' %}">Add project</a>
 </section>
@@ -18,7 +18,11 @@
     <span class="studio-list-mark">{{ project.name|first|upper }}</span>
     <span class="studio-project-copy">
       <strong>{{ project.name }}</strong>
+      {% if project.repository_url %}
       <small>{{ project.github_owner }}/{{ project.github_repo }}</small>
+      {% else %}
+      <small>No GitHub repository connected</small>
+      {% endif %}
       {% if project.description %}<span>{{ project.description|truncatechars:120 }}</span>{% endif %}
     </span>
     <span class="studio-project-meta">
@@ -31,7 +35,7 @@
 {% else %}
 <section class="studio-empty-inline studio-project-empty">
   <h2>No projects yet</h2>
-  <p>Add a public GitHub repository to begin configuring widgets.</p>
+  <p>Add a project to manage it in Studio. Connect a public GitHub repository if you want to use Glint Widget.</p>
   <a class="button button-light" href="{% url 'projects:studio_project_add' %}">Add your first project</a>
 </section>
 {% endif %}

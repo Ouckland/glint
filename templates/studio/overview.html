@@ -28,7 +28,11 @@
         <span class="studio-list-mark">{{ project.name|first|upper }}</span>
         <span class="studio-list-copy">
           <strong>{{ project.name }}</strong>
+          {% if project.repository_url %}
           <small>{{ project.github_owner }}/{{ project.github_repo }}</small>
+          {% else %}
+          <small>No GitHub repository connected</small>
+          {% endif %}
         </span>
         <span class="studio-list-meta">{{ project.star_count }} ★</span>
       </a>
@@ -37,7 +41,7 @@
     {% else %}
     <div class="studio-empty-inline">
       <h3>No projects yet</h3>
-      <p>Project creation is available in the next Studio phase.</p>
+      <p>Add a project to manage it here, with or without a GitHub repository.</p>
     </div>
     {% endif %}
   </div>

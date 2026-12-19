@@ -21,7 +21,10 @@ class WidgetCreateForm(forms.ModelForm):
 
     def __init__(self, *args, owner=None, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["project"].queryset = Project.objects.filter(owner=owner)
+        self.fields["project"].queryset = Project.objects.filter(
+            owner=owner,
+            repository_url__gt="",
+        )
 
 
 class WidgetEditForm(forms.ModelForm):

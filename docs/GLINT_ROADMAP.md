@@ -4,9 +4,9 @@ Glint is one Django monolith with a shared PostgreSQL database and shared projec
 
 | Target | Name | Status |
 |---|---|---|
-| 1 | Widget | Core implementation present; live production readiness is not fully verified |
-| 2 | Studio | Next development target |
-| 3 | Community | Future; do not implement in Studio |
+| 1 | Widget | Implemented |
+| 2 | Studio | Implemented |
+| 3 | Community | Phases 1–2 implemented; broader discovery and engagement remain future work |
 
 ## Target 1 — Glint Widget
 
@@ -24,10 +24,17 @@ Studio is the private authenticated workspace for:
 - obtaining embed snippets;
 - synchronizing GitHub metadata.
 
-Studio should use Django authentication and templates. It should not create a second project or widget model.
+Studio uses Django authentication and templates. It reuses the shared project and
+widget records.
 
 ## Target 3 — Community
 
-Community is future public discovery and engagement functionality. It may consume published projects and public profiles, but it must not be required for a private project or Widget to exist.
+Community provides public developer profiles and opt-in project publications.
+Profiles are private by default, and project publication requires both project
+ownership and an explicitly public developer profile. Studio users can save
+drafts, preview them privately, publish, and unpublish without affecting their
+Widget configuration or analytics.
 
-The same project record may be later extended with publication/discovery fields. Community must not introduce a parallel project model.
+Community references shared `Project` records through a separate publication
+record. Project discovery, search, richer engagement, and other community
+features remain future work; do not present them as implemented.

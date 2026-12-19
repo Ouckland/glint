@@ -23,6 +23,9 @@ the database remains managed separately by Neon.
 The Blueprint generates `SECRET_KEY` and sets `DEBUG=False`. It prompts for:
 
 - `DATABASE_URL`: Neon Postgres connection string.
+- `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`,
+  `R2_BUCKET_NAME`, and `R2_PUBLIC_URL`: Cloudflare R2 media storage for
+  Community avatars and project cover images.
 - `DEFAULT_FROM_EMAIL` and `BREVO_API_KEY` for verified Brevo transactional
   email.
 - `GITHUB_OAUTH_CLIENT_ID` and `GITHUB_OAUTH_CLIENT_SECRET` for GitHub sign-in.
@@ -40,6 +43,25 @@ any website, without cookies or credentials. No per-site CORS environment
 variable is needed. This is scoped to `/api/v1/` and `/static/widgets/`; it does
 not enable cross-origin access to Studio or other pages. The widget
 configuration is public by design, and CORS is not an authorization mechanism.
+
+### Cloudflare R2 media
+
+Create an R2 bucket and a bucket-scoped API token with object read/write access.
+Configure a public HTTPS custom domain for the bucket so profile avatars and
+project cover images can be displayed without authentication. Set
+`R2_PUBLIC_URL` to that HTTPS origin only (for example,
+`https://media.example.com`), with no path or trailing object name. The app
+stores media under the `glint-community/` prefix.
+
+Set all five R2 variables in Render before deploying. Production settings fail
+closed when any are missing; local development continues to use `MEDIA_ROOT`
+and does not require R2. Never commit or share the R2 access key or secret.
+Uploaded images are limited to JPEG, PNG, or WebP, 5 MB, and 25 megapixels.
+Static files continue to be served by WhiteNoise; R2 is only for user-uploaded
+media.
+
+The build command runs `collectstatic` and `migrate` before starting Gunicorn.
+The Community migration creates private profiles for existing accounts.
 
 ## Create the initial administrator
 

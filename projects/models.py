@@ -22,9 +22,9 @@ class Project(models.Model):
     )
     name = models.CharField(max_length=255)
     slug = models.SlugField(max_length=255, unique=True)
-    repository_url = models.URLField(max_length=500)
-    github_owner = models.CharField(max_length=39)
-    github_repo = models.CharField(max_length=100)
+    repository_url = models.URLField(max_length=500, blank=True)
+    github_owner = models.CharField(max_length=39, blank=True)
+    github_repo = models.CharField(max_length=100, blank=True)
     description = models.TextField(blank=True)
     language = models.CharField(max_length=100, blank=True)
     star_count = models.PositiveIntegerField(default=0)
@@ -36,12 +36,20 @@ class Project(models.Model):
         constraints = [
             models.UniqueConstraint(
                 fields=["github_owner", "github_repo"],
-                condition=Q(owner__isnull=True),
+                condition=(
+                    Q(owner__isnull=True)
+                    & ~Q(github_owner="")
+                    & ~Q(github_repo="")
+                ),
                 name="unique_legacy_github_repository",
             ),
             models.UniqueConstraint(
                 fields=["owner", "github_owner", "github_repo"],
-                condition=Q(owner__isnull=False),
+                condition=(
+                    Q(owner__isnull=False)
+                    & ~Q(github_owner="")
+                    & ~Q(github_repo="")
+                ),
                 name="unique_owner_github_repository",
             ),
         ]
@@ -51,6 +59,10 @@ class Project(models.Model):
 
     def clean(self):
         super().clean()
+        if not self.repository_url:
+            self.github_owner = ""
+            self.github_repo = ""
+            return
         try:
             owner, repository = parse_github_repository_url(self.repository_url)
         except ValueError as exc:
@@ -61,6 +73,13 @@ class Project(models.Model):
         self.github_repo = repository.lower()
 
     def save(self, *args, **kwargs):
+        if not self.repository_url:
+            self.repository_url = ""
+            self.github_owner = ""
+            self.github_repo = ""
+            if self.pk is None:
+                self.pk = uuid.uuid4()
+            return super().save(*args, **kwargs)
         try:
             owner, repository = parse_github_repository_url(self.repository_url)
         except ValueError as exc:

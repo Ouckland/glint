@@ -97,6 +97,24 @@ class ProjectModelTests(TestCase):
         self.assertEqual(Project.objects.filter(github_owner="example", github_repo="widget").count(), 2)
 
 
+class ProjectCreationTests(TestCase):
+    def test_owner_can_create_project_without_github_repository(self):
+        user = User.objects.create_user("independent-maker", password="test-password")
+        self.client.force_login(user)
+
+        response = self.client.post(
+            "/studio/app/projects/add/",
+            {"name": "Independent project", "repository_url": ""},
+        )
+
+        project = Project.objects.get(owner=user)
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(project.name, "Independent project")
+        self.assertEqual(project.repository_url, "")
+        self.assertEqual(project.github_owner, "")
+        self.assertEqual(project.github_repo, "")
+
+
 @override_settings(GITHUB_TOKEN="test-token", GITHUB_REPOSITORY_CACHE_TTL=300)
 class GitHubRepositoryServiceTests(TestCase):
     def setUp(self):

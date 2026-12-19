@@ -1,66 +1,84 @@
 # Glint Architecture
 
-Glint is a Django monolith, not a collection of services.
+Glint is a Django monolith. Widget, Studio, and Community share the same
+database and project records; they do not run as separate services.
 
 ## Runtime
 
-- Django 5.2
-- Django REST Framework
-- PostgreSQL
-- Django templates
-- Vanilla JavaScript/CSS
-- WhiteNoise and Gunicorn
-
-No React, Vue, Redis, Celery, or microservice stack is planned.
+- Django 5.2 and Django REST Framework
+- PostgreSQL in production; SQLite for local development
+- Django templates, vanilla JavaScript, and CSS
+- WhiteNoise for static assets
+- Cloudflare R2 for production Community images; local filesystem in development
+- Render and Gunicorn
 
 ## Applications
 
-### projects
+### `projects`
 
-Owns repository/project records, URL normalization, GitHub metadata, cached star counts, synchronization state, and repository uniqueness.
+Owns projects, optional GitHub repository metadata, GitHub URL normalization,
+and synchronization. A project can exist without GitHub; that is required for
+Community-only projects. Widget creation still requires a GitHub repository.
 
-### widgets
+### `widgets`
 
-Owns widget configurations, public widget APIs, embeddable static assets, and widget events.
+Owns widget configurations, the public configuration and event APIs, embeddable
+static assets, and widget analytics. Public APIs expose only widget display
+configuration and public repository details.
 
-### accounts
+### `accounts`
 
-Studio requires Django authentication and user ownership. The repository does not currently contain an application or ownership relationship for this. Studio preparation should introduce or configure this minimally, using Django's built-in authentication.
+Owns account flows and the authenticated Studio workspace. Studio views scope
+project and widget operations to the signed-in owner.
 
-### community
+### `community`
 
-Not implemented. Future Community code must remain separate from private Studio management and should reference or publish shared project records rather than duplicate them.
+Owns public developer profiles, shared technology/category records, and
+Community project publications. A profile starts private. Publishing is
+explicit, only an account owner can manage their publication, and a public
+developer profile is required before publication. Ownerless legacy projects
+are not claimable or publishable through Community.
+
+Community publications reference the existing `projects.Project`; they do not
+duplicate it. Community-curated descriptions, images, categories, and
+technologies live on the publication record so GitHub synchronization cannot
+overwrite those fields.
 
 ## Data boundaries
 
-- A Project may be private and exist without a Widget.
-- A Project may use one or more Widgets.
-- A Project may not appear in future Community.
-- A future Community publication state or publication model should not force Widget or private ownership state.
-- Public Widget APIs should expose only public project display data and widget configuration.
-- Studio/private views must enforce object ownership and never rely on hidden IDs or public IDs alone.
+- Projects and widgets remain usable without Community publication.
+- Projects without a GitHub repository cannot have a Widget.
+- Publication visibility is distinct from the private Studio project record.
+- Only published projects belonging to public profiles are returned by public
+  Community views.
+- A draft preview is owner-only; unpublishing does not delete the Studio
+  project or its widgets.
+- The public Widget API and Community pages do not expose private Studio
+  settings or analytics.
 
-## Current ownership status
+## Media storage
 
-No ownership field exists on `Project` or `WidgetConfig`. No Studio authenticated interface exists. Django's built-in `auth` app and Django admin are available, but admin access is not Studio user ownership.
-
-Studio implementation requires a migration adding an owner relationship from user identity to projects and/or an ownership policy that WidgetConfig follows through Project ownership.
+Community profile avatars and project cover images use Django's default storage.
+Local development uses `MEDIA_ROOT`; production uses a public HTTPS R2 domain.
+R2 credentials are used by the server only and must not be exposed in templates
+or client-side code. Production requires the R2 environment variables described
+in [Render deployment](RENDER_DEPLOYMENT.md).
 
 ## Public and private surfaces
 
 Public:
 
-- widget configuration GET API;
-- widget event POST API;
-- static embed assets;
-- health endpoint.
+- Marketing pages and Community developer/project pages
+- Widget configuration and event APIs
+- Widget static assets and health endpoint
+
+Authenticated:
+
+- Studio project, Widget, and analytics pages
+- Developer profile editing and publication management
+- Draft previews
 
 Private:
 
-- Django admin (not Studio);
-- future Studio project/widget CRUD;
-- future Studio analytics.
-
-## Widget refresh
-
-Public Widget reads attempt timestamp-based GitHub synchronization. Failed synchronization preserves cached metadata. GitHub refresh behavior should be monitored and tested against the real provider because live count accuracy is a critical product requirement.
+- Django admin
+- Project/widget ownership data and account settings

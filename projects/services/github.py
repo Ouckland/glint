@@ -228,6 +228,10 @@ class GitHubRepositoryService:
 
 
 def synchronize_project(project, force=False, service=None):
+    if not project.repository_url:
+        raise GitHubRepositoryError(
+            "This project has no linked GitHub repository."
+        )
     refresh_minutes = settings.GITHUB_REFRESH_INTERVAL_MINUTES
     if refresh_minutes < 0:
         raise GitHubRepositoryError("GITHUB_REFRESH_INTERVAL_MINUTES cannot be negative.")

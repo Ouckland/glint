@@ -2,74 +2,33 @@
 
 **Give your work its moment.**
 
-Glint is a developer-focused project support platform that helps developers showcase their work, encourage genuine community support, and discover interesting projects from other developers.
+Glint helps developers make useful projects easier to see, support, and understand.
 
-It combines an embeddable project-support widget with a community-driven project discovery platform.
+Today, Glint includes an embeddable project-support widget and a private workspace for managing projects, widgets, and engagement. Community is being built in phases: public developer profiles and opt-in project publishing are available, while broader discovery and engagement features remain upcoming.
+
+Try Glint at [useglint.onrender.com](https://useglint.onrender.com).
 
 The goal is simple: make it easier for developers to share what they build, receive recognition for their work, and connect with people who appreciate and support their projects.
 
 ---
 
-## The Vision
+## The Problem
 
-Great projects deserve to be discovered.
-
-Many developers build useful tools, applications, libraries, and open-source projects but struggle to get them noticed beyond their immediate networks.
-
-Glint aims to bridge that gap by providing two connected experiences:
-
-- **Project Support:** A lightweight, customizable widget developers can embed into their websites and applications to encourage visitors to support their projects.
-- **Project Discovery:** A community where developers can showcase repositories, explore other people's work, exchange feedback, and discover interesting projects.
-
-Over time, Glint will also provide a centralized workspace for managing projects, configuring widgets, and understanding community engagement.
+Developers spend a lot of time building useful projects, but helping people discover, support, and understand that work is not always easy. Glint connects a lightweight support widget with project management and early Community publishing tools.
 
 ## Core Products
 
-### 1. Glint Widget
+### Glint Widget
 
-The primary product and first development priority.
+A framework-independent widget that can be embedded in existing websites. It supports inline and floating layouts, light and dark themes, customizable copy, GitHub repository links, star counts, and basic impression/click analytics.
 
-A framework-independent, embeddable widget that developers can integrate into their websites and projects.
+### Glint Studio
 
-Planned capabilities:
+A private workspace to manage projects and widgets, configure appearance, get embed snippets, and review engagement analytics. Projects may be created without GitHub; connecting a public repository is required to create a Widget.
 
-- GitHub repository star button.
-- Live GitHub star count.
-- Customizable messages and button labels.
-- Light and dark themes.
-- Inline and floating widget layouts.
-- Simple script-based installation.
-- Multiple project support.
-- Extensible support actions for future integrations.
+### Glint Community
 
-The widget will be designed to work independently of the Glint community platform.
-
-### 2. Glint Discover
-
-A community-driven space for developers to showcase and discover projects.
-
-Planned capabilities:
-
-- Public developer profiles.
-- GitHub repository submissions.
-- Project discovery and exploration.
-- Search and technology-based filtering.
-- Project categories and tags.
-- Community feedback and discussions.
-- Featured projects and weekly showcases.
-
-### 3. Glint Studio
-
-A centralized workspace for developers using Glint.
-
-Planned capabilities:
-
-- Manage multiple projects.
-- Configure and customize widgets.
-- Generate installation snippets.
-- Monitor widget impressions and clicks.
-- Track repository star-count history.
-- View project engagement analytics.
+The first Community phases provide opt-in public developer profiles and project publishing from Studio. Profiles are private by default, and publishing requires a public profile. A broader project discovery experience, search, and community interactions are planned—not yet available.
 
 ---
 
@@ -79,9 +38,9 @@ Glint uses one Django monolith and shared project/widget data.
 
 | Target | Focus | Status |
 |---|---|---|
-| 1 | Glint Widget and supporting API | Implemented; live readiness requires final verification |
-| 2 | Glint Studio private management workspace | Next |
-| 3 | Glint Community discovery and engagement | Future |
+| 1 | Glint Widget and supporting API | Implemented |
+| 2 | Glint Studio private management workspace | Implemented |
+| 3 | Glint Community | Profiles and project publishing implemented; broader discovery and engagement are upcoming |
 
 - [Revised roadmap](docs/GLINT_ROADMAP.md)
 - [Shared architecture](docs/ARCHITECTURE.md)
@@ -109,67 +68,37 @@ Glint uses one Django monolith and shared project/widget data.
 ### Integrations and Infrastructure
 - GitHub OAuth
 - GitHub REST API
+- Cloudflare R2 for production Community media
 - Render
 - WhiteNoise
 
-The widget will remain framework-independent, allowing developers to integrate it into applications built with different frontend and backend technologies.
+The widget remains framework-independent, allowing developers to integrate it into applications built with different frontend and backend technologies.
 
 ---
 
 ## Architecture
 
-Glint will use a modular Django architecture with the embeddable widget operating as an independent frontend component.
+Glint uses a modular Django architecture with the embeddable widget operating as an independent frontend component.
 
 ```text
 glint/
-│
 ├── config/
-│   ├── settings.py
-│   ├── urls.py
-│   └── wsgi.py
-│
 ├── accounts/
-│   ├── models.py
-│   ├── views.py
-│   ├── services.py
-│   └── serializers.py
-│
 ├── projects/
-│   ├── models.py
-│   ├── views.py
-│   ├── services.py
-│   ├── serializers.py
-│   └── github.py
-│
+├── widgets/
 ├── community/
-│   ├── models.py
-│   ├── views.py
-│   ├── services.py
-│   └── serializers.py
-│
-├── analytics/
-│   ├── models.py
-│   ├── views.py
-│   ├── services.py
-│   └── serializers.py
-│
 ├── templates/
-│
 ├── static/
-│   └── glint/
-│       ├── widget.js
-│       └── widget.css
-│
 ├── manage.py
 └── requirements.txt
 ```
 
-The application will initially be organized around four Django apps:
+The application is organized around these Django apps:
 
-- `accounts`: Developer authentication and profiles.
-- `projects`: Repository registration, GitHub integration, and project management.
-- `community`: Project discovery and community interactions.
-- `analytics`: Widget events and project engagement metrics.
+- `accounts`: Authentication and account management.
+- `projects`: Owned project records and optional GitHub integration.
+- `widgets`: Embeddable widget configuration, APIs, and analytics.
+- `community`: Public developer profiles and project publications.
 
 The architecture may evolve as the product grows.
 
@@ -177,19 +106,17 @@ The architecture may evolve as the product grows.
 
 ## Widget Integration
 
-Glint aims to make installation as simple as adding a script to an existing website.
-
-Example of the intended integration experience:
+Add the container and production loader to an existing page:
 
 ```html
 <script
-  src="https://your-glint-domain.com/widget.js"
-  data-project="YOUR_PROJECT_ID"
+  src="https://useglint.onrender.com/static/widgets/widget.js"
+  data-glint-id="PUBLIC_WIDGET_ID"
+  data-glint-position="floating"
   defer
 ></script>
 ```
-
-The widget will retrieve its configuration from the Glint API and render the appropriate support interface.
+For an inline widget, use `<div data-glint-widget="PUBLIC_WIDGET_ID"></div>` with the same script and omit the floating attributes.
 
 Developers should not need to install a JavaScript framework, SDK, or additional dependencies.
 
@@ -228,11 +155,11 @@ Glint is being built around a few core principles:
 
 ## Current Status
 
-Phase 1 Django foundation and Phase 2 GitHub repository integration are implemented. The project model and GitHub metadata synchronization are available for local development and Django admin. Widget configuration and widget rendering are not implemented yet.
+The Widget and Studio are implemented. Community currently supports private-by-default developer profiles, a public developer directory, and owner-managed project drafts, previews, publication, and unpublishing. Project pages use a separate publication record referencing the existing Studio project. Community-wide search and richer discovery/engagement remain future work.
 
 Repository metadata is synchronized on demand or when `last_synced_at` exceeds the configured refresh interval. Failures preserve the last successful stored metadata.
 
-### Phase 2 configuration
+### GitHub integration configuration
 
 | Variable | Description | Default |
 |---|---|---|
@@ -242,7 +169,7 @@ Repository metadata is synchronized on demand or when `last_synced_at` exceeds t
 
 Never expose `GITHUB_TOKEN` to browser code. Tests use mocked GitHub HTTP responses and do not require a live GitHub connection.
 
-### Phase 3 public widget API
+### Public widget API
 
 Retrieve an active widget configuration by public identifier:
 
@@ -301,7 +228,7 @@ Widget impressions and button clicks are sent to `POST /api/v1/widgets/<public-i
 
 The server stores a normalized origin hostname, not a full URL or IP address. Analytics has no anonymous read endpoint and widget tracking failures do not affect rendering.
 
-Run the Django foundation and Phase 2 tests with:
+Run system checks and the test suite with:
 
 ```text
 python manage.py check
@@ -317,6 +244,8 @@ Authenticated Studio analytics are available at:
 - `/studio/app/widgets/<widget-id>/analytics/`
 
 Analytics supports optional `from=YYYY-MM-DD` and `to=YYYY-MM-DD` query parameters.
+For production media storage and the deployment environment, see the
+[Render deployment guide](docs/RENDER_DEPLOYMENT.md).
 
 ## Render deployment
 
@@ -337,7 +266,7 @@ Contribution guidelines, development instructions, and issue templates will be i
 
 ## License
 
-License information will be added before the first public release.
+This project is licensed under the [GNU General Public License v3.0](LICENSE).
 
 ---
 

@@ -1,0 +1,47 @@
+{% extends "community/base.html" %}
+{% block title %}Developers — Glint Community{% endblock %}
+{% block content %}
+<section class="community-heading">
+  <p class="section-code">GLINT / COMMUNITY</p>
+  <h1>Meet the developers.</h1>
+  <p>Discover the people building and sharing projects with Glint.</p>
+</section>
+
+{% if page.object_list %}
+<section class="community-profile-grid" aria-label="Developers">
+  {% for profile in page.object_list %}
+  <a class="community-profile-card" href="{% url 'community:developer_detail' profile.handle %}">
+    {% if profile.avatar %}
+    <img class="community-avatar" src="{{ profile.avatar.url }}" alt="">
+    {% else %}
+    <span class="community-avatar community-avatar-fallback" aria-hidden="true">{{ profile.display_name|default:profile.handle|first|upper }}</span>
+    {% endif %}
+    <span class="community-profile-card-copy">
+      <strong>{{ profile.display_name|default:profile.handle }}</strong>
+      <small>@{{ profile.handle }}</small>
+      {% if profile.bio %}<span>{{ profile.bio|truncatechars:130 }}</span>{% endif %}
+      <small>{{ profile.published_project_count }} published project{{ profile.published_project_count|pluralize }}</small>
+    </span>
+  </a>
+  {% endfor %}
+</section>
+{% else %}
+<section class="community-empty">
+  <h2>Profiles are just getting started</h2>
+  <p>Public developer profiles will appear here when builders join Glint Community.</p>
+  {% if request.user.is_authenticated %}
+  <a class="button button-primary" href="{% url 'community:profile_edit' %}">Set up your profile</a>
+  {% else %}
+  <a class="button button-primary" href="{% url 'accounts:login' %}">Sign in to get started</a>
+  {% endif %}
+</section>
+{% endif %}
+
+{% if page.has_other_pages %}
+<nav class="community-pagination" aria-label="Pagination">
+  {% if page.has_previous %}<a class="button button-secondary" href="?page={{ page.previous_page_number }}">Previous</a>{% endif %}
+  <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a class="button button-secondary" href="?page={{ page.next_page_number }}">Next</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

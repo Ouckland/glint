@@ -41,6 +41,10 @@ class WidgetConfig(models.Model):
 
     def clean(self):
         super().clean()
+        if self.project_id and not self.project.repository_url:
+            raise ValidationError(
+                {"project": "Widgets require a linked GitHub repository."}
+            )
         if not self.message.strip():
             raise ValidationError({"message": "Message cannot be blank."})
         if not self.button_label.strip():

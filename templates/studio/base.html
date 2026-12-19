@@ -36,6 +36,7 @@
       <a href="{% url 'projects:studio_projects' %}" title="Projects"{% if request.resolver_match.url_name == 'studio_projects' %} class="is-active"{% endif %}><span data-icon="folder-git-2"></span><span class="studio-nav-text">Projects</span></a>
       <a href="{% url 'widgets:studio_widgets' %}" title="Widgets"{% if request.resolver_match.url_name == 'studio_widgets' %} class="is-active"{% endif %}><span data-icon="app-window"></span><span class="studio-nav-text">Widgets</span></a>
       <a href="{% url 'widgets:studio_analytics' %}" title="Analytics"{% if request.resolver_match.url_name == 'studio_analytics' %} class="is-active"{% endif %}><span data-icon="chart-no-axes-combined"></span><span class="studio-nav-text">Analytics</span></a>
+      <a href="{% url 'community:profile_edit' %}" title="Community profile"{% if request.resolver_match.url_name == 'profile_edit' or request.resolver_match.url_name == 'manage_project' %} class="is-active"{% endif %}><span data-icon="user"></span><span class="studio-nav-text">Community</span></a>
       <a href="{% url 'accounts:settings' %}" title="Settings"{% if request.resolver_match.url_name == 'settings' or request.resolver_match.url_name == 'password_change' or request.resolver_match.url_name == 'password_change_done' %} class="is-active"{% endif %}><span data-icon="settings-2"></span><span class="studio-nav-text">Settings</span></a>
     </nav>
     <div class="studio-sidebar-footer">

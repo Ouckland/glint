@@ -1,0 +1,28 @@
+{% extends "community/base.html" %}
+{% block title %}Your developer profile — Glint Community{% endblock %}
+{% block content %}
+<section class="community-heading community-form-heading">
+  <p class="section-code">YOUR COMMUNITY PROFILE</p>
+  <h1>Make a little room for your work.</h1>
+  <p>Your profile is private until you choose to make it public. Published Community projects require a public profile.</p>
+</section>
+<form class="community-form" method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="community-form-errors">{{ form.non_field_errors }}</div>{% endif %}
+  {% for field in form %}
+  <div class="community-field{% if field.errors %} has-errors{% endif %}">
+    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+    {{ field }}
+    {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+    {% for error in field.errors %}<span class="community-field-error">{{ error }}</span>{% endfor %}
+  </div>
+  {% endfor %}
+  {% if profile.is_public and profile.handle %}
+  <p class="community-form-note">Your public profile: <a href="{% url 'community:developer_detail' profile.handle %}">{% url 'community:developer_detail' profile.handle %}</a></p>
+  {% endif %}
+  <div class="community-form-actions">
+    <button class="button button-primary" type="submit">Save profile</button>
+    <a class="button button-secondary" href="{% url 'studio_app' %}">Back to Studio</a>
+  </div>
+</form>
+{% endblock %}

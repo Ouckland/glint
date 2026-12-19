@@ -1,0 +1,54 @@
+{% extends "studio/base.html" %}
+{% block title %}Publish {{ project.name }} — Glint Studio{% endblock %}
+{% block page_name %}Community publishing{% endblock %}
+{% block content %}
+<section class="studio-page-heading">
+  <div>
+    <p class="section-code">GLINT / COMMUNITY</p>
+    <h1>Share {{ project.name }}</h1>
+    <p>Prepare a public Community page for this project. Your Widget settings and analytics are not changed.</p>
+  </div>
+  <a class="button button-quiet" href="{% url 'projects:studio_project' project.pk %}">Back to project</a>
+</section>
+
+{% if not request.user.community_profile.is_public %}
+<div class="community-studio-notice">
+  <strong>Your profile is private.</strong>
+  <span>Make it public before publishing. You can still save a draft and preview it privately.</span>
+  <a href="{% url 'community:profile_edit' %}">Edit developer profile</a>
+</div>
+{% endif %}
+
+<form class="community-form community-studio-form" method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="community-form-errors">{{ form.non_field_errors }}</div>{% endif %}
+  {% for field in form %}
+  <div class="community-field{% if field.errors %} has-errors{% endif %}">
+    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+    {{ field }}
+    {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+    {% for error in field.errors %}<span class="community-field-error">{{ error }}</span>{% endfor %}
+  </div>
+  {% endfor %}
+  {% if publication.pk %}
+  <p class="community-form-note">Publication status: <strong>{{ publication.get_publication_status_display }}</strong></p>
+  {% endif %}
+  <div class="community-form-actions">
+    {% if publication.publication_status == "published" %}
+    <button class="button button-primary" type="submit" name="action" value="save">Save changes</button>
+    <a class="button button-secondary" href="{% url 'community:project_detail' publication.slug %}" target="_blank" rel="noopener noreferrer">View public page</a>
+    {% else %}
+    <button class="button button-secondary" type="submit" name="action" value="save">Save draft</button>
+    <button class="button button-secondary" type="submit" name="action" value="preview">Save draft &amp; preview</button>
+    <button class="button button-primary" type="submit" name="action" value="publish">Publish project</button>
+    {% endif %}
+  </div>
+</form>
+
+{% if publication.publication_status == "published" %}
+<form class="community-unpublish-form" method="post" action="{% url 'community_studio:unpublish_project' project.pk %}">
+  {% csrf_token %}
+  <button class="button button-destructive" type="submit">Unpublish from Community</button>
+</form>
+{% endif %}
+{% endblock %}

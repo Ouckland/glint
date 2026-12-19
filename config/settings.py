@@ -3,8 +3,10 @@ Django settings for Glint Widget.
 """
 
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import environ
+from django.core.exceptions import ImproperlyConfigured
 
 from config.static_headers import add_widget_cors_headers
 
@@ -39,9 +41,11 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "corsheaders",
     "rest_framework",
+    "storages",
     "projects",
     "widgets",
     "accounts",
+    "community",
 ]
 
 MIDDLEWARE = [
@@ -141,6 +145,8 @@ USE_TZ = True
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 STATICFILES_DIRS = [BASE_DIR / "static"]
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"
 STORAGES = {
     "default": {
         "BACKEND": "django.core.files.storage.FileSystemStorage",
@@ -149,6 +155,63 @@ STORAGES = {
         "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
     },
 }
+if not DEBUG:
+    r2_account_id = env("R2_ACCOUNT_ID", default="").strip()
+    r2_access_key_id = env("R2_ACCESS_KEY_ID", default="").strip()
+    r2_secret_access_key = env("R2_SECRET_ACCESS_KEY", default="").strip()
+    r2_bucket_name = env("R2_BUCKET_NAME", default="").strip()
+    r2_public_url = env("R2_PUBLIC_URL", default="").strip().rstrip("/")
+    missing_r2_settings = [
+        name
+        for name, value in (
+            ("R2_ACCOUNT_ID", r2_account_id),
+            ("R2_ACCESS_KEY_ID", r2_access_key_id),
+            ("R2_SECRET_ACCESS_KEY", r2_secret_access_key),
+            ("R2_BUCKET_NAME", r2_bucket_name),
+            ("R2_PUBLIC_URL", r2_public_url),
+        )
+        if not value
+    ]
+    if missing_r2_settings:
+        raise ImproperlyConfigured(
+            "Production media storage requires: "
+            + ", ".join(missing_r2_settings)
+        )
+    r2_public_parts = urlsplit(r2_public_url)
+    if (
+        r2_public_parts.scheme != "https"
+        or not r2_public_parts.netloc
+        or r2_public_parts.username
+        or r2_public_parts.password
+        or r2_public_parts.path not in ("", "/")
+        or r2_public_parts.query
+        or r2_public_parts.fragment
+    ):
+        raise ImproperlyConfigured(
+            "R2_PUBLIC_URL must be an HTTPS origin without a path, query, or fragment."
+        )
+    STORAGES["default"] = {
+        "BACKEND": "storages.backends.s3.S3Storage",
+        "OPTIONS": {
+            "access_key": r2_access_key_id,
+            "secret_key": r2_secret_access_key,
+            "bucket_name": r2_bucket_name,
+            "endpoint_url": (
+                f"https://{r2_account_id}.r2.cloudflarestorage.com"
+            ),
+            "region_name": "auto",
+            "addressing_style": "path",
+            "custom_domain": r2_public_parts.netloc,
+            "url_protocol": "https:",
+            "querystring_auth": False,
+            "file_overwrite": False,
+            "location": "glint-community",
+            "object_parameters": {
+                "CacheControl": "public, max-age=31536000"
+            },
+        },
+    }
+    MEDIA_URL = f"{r2_public_url}/glint-community/"
 WHITENOISE_ADD_HEADERS_FUNCTION = add_widget_cors_headers
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

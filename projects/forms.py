@@ -8,9 +8,16 @@ from projects.models import Project
 
 
 class ProjectCreateForm(forms.Form):
+    name = forms.CharField(
+        label="Project name",
+        max_length=255,
+        required=False,
+        help_text="Required when you are not connecting a GitHub repository.",
+    )
     repository_url = forms.URLField(
-        label="GitHub repository URL",
-        help_text="Use a public GitHub repository URL.",
+        label="GitHub repository URL (optional)",
+        required=False,
+        help_text="Connect a public GitHub repository to enable Glint Widget.",
     )
 
     def __init__(self, *args, owner=None, **kwargs):
@@ -19,6 +26,8 @@ class ProjectCreateForm(forms.Form):
 
     def clean_repository_url(self):
         repository_url = self.cleaned_data["repository_url"]
+        if not repository_url:
+            return ""
         try:
             owner, repository = parse_github_repository_url(repository_url)
         except ValueError as exc:
@@ -34,6 +43,12 @@ class ProjectCreateForm(forms.Form):
                 "You already added this repository."
             )
         return normalized_url
+
+    def clean(self):
+        cleaned_data = super().clean()
+        if not cleaned_data.get("repository_url") and not cleaned_data.get("name"):
+            self.add_error("name", "Enter a project name when no repository is linked.")
+        return cleaned_data
 
 
 class ProjectEditForm(forms.ModelForm):
