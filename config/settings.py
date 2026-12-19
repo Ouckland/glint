@@ -16,14 +16,18 @@ env = environ.Env(
 )
 env.read_env(BASE_DIR / ".env")
 
-DEBUG = env.bool("DEBUG", default=True)
+RENDER_EXTERNAL_HOSTNAME = env("RENDER_EXTERNAL_HOSTNAME", default="").strip()
+DEBUG = env.bool("DEBUG", default=not bool(RENDER_EXTERNAL_HOSTNAME))
 if DEBUG:
     SECRET_KEY = env("SECRET_KEY", default="django-insecure-development-only")
 else:
     SECRET_KEY = env("SECRET_KEY")
+default_allowed_hosts = ["localhost", "127.0.0.1", "[::1]"]
+if RENDER_EXTERNAL_HOSTNAME:
+    default_allowed_hosts.append(RENDER_EXTERNAL_HOSTNAME)
 ALLOWED_HOSTS = env.list(
     "ALLOWED_HOSTS",
-    default=["localhost", "127.0.0.1", "[::1]"],
+    default=default_allowed_hosts,
 )
 
 INSTALLED_APPS = [
@@ -83,6 +87,7 @@ else:
     DATABASES = {
         "default": env.db("DATABASE_URL"),
     }
+    DATABASES["default"]["CONN_MAX_AGE"] = 600
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
@@ -108,11 +113,25 @@ EMAIL_BACKEND = env(
 BREVO_API_KEY = env("BREVO_API_KEY", default="")
 BREVO_SENDER_NAME = env("BREVO_SENDER_NAME", default="Glint")
 BREVO_REQUEST_TIMEOUT = env.float("BREVO_REQUEST_TIMEOUT", default=10)
-SITE_URL = env("SITE_URL", default="")
+SITE_URL = env(
+    "SITE_URL",
+    default=(
+        f"https://{RENDER_EXTERNAL_HOSTNAME}"
+        if RENDER_EXTERNAL_HOSTNAME
+        else ""
+    ),
+)
 
 GITHUB_OAUTH_CLIENT_ID = env("GITHUB_OAUTH_CLIENT_ID", default="")
 GITHUB_OAUTH_CLIENT_SECRET = env("GITHUB_OAUTH_CLIENT_SECRET", default="")
-GITHUB_OAUTH_REDIRECT_URI = env("GITHUB_OAUTH_REDIRECT_URI", default="")
+GITHUB_OAUTH_REDIRECT_URI = env(
+    "GITHUB_OAUTH_REDIRECT_URI",
+    default=(
+        f"{SITE_URL.rstrip('/')}/accounts/github/callback/"
+        if SITE_URL
+        else ""
+    ),
+)
 
 LANGUAGE_CODE = "en-us"
 TIME_ZONE = "UTC"
@@ -153,8 +172,19 @@ SECURE_SSL_REDIRECT = env.bool("SECURE_SSL_REDIRECT", default=not DEBUG)
 SESSION_COOKIE_SECURE = env.bool("SESSION_COOKIE_SECURE", default=not DEBUG)
 CSRF_COOKIE_SECURE = env.bool("CSRF_COOKIE_SECURE", default=not DEBUG)
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
-CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])
-SECURE_HSTS_SECONDS = env.int("SECURE_HSTS_SECONDS", default=0)
+default_csrf_trusted_origins = (
+    [f"https://{RENDER_EXTERNAL_HOSTNAME}"]
+    if RENDER_EXTERNAL_HOSTNAME
+    else []
+)
+CSRF_TRUSTED_ORIGINS = env.list(
+    "CSRF_TRUSTED_ORIGINS",
+    default=default_csrf_trusted_origins,
+)
+SECURE_HSTS_SECONDS = env.int(
+    "SECURE_HSTS_SECONDS",
+    default=31536000 if not DEBUG else 0,
+)
 SECURE_HSTS_INCLUDE_SUBDOMAINS = env.bool(
     "SECURE_HSTS_INCLUDE_SUBDOMAINS",
     default=False,

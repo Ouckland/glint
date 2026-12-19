@@ -59,6 +59,7 @@ class MarketingPageTests(SimpleTestCase):
         self.assertContains(response, "Give your work")
         self.assertContains(response, "Widget")
         self.assertContains(response, "Studio")
+        self.assertContains(response, "glint-mark.")
 
 
 class StudioAuthorizationTests(TestCase):

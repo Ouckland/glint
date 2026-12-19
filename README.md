@@ -320,25 +320,10 @@ Analytics supports optional `from=YYYY-MM-DD` and `to=YYYY-MM-DD` query paramete
 
 ## Render deployment
 
-Set the service to:
-
-- **Build command:** `bash build.sh`
-- **Start command:** `gunicorn config.wsgi:application --bind 0.0.0.0:$PORT`
-
-Configure at least:
-
-- `SECRET_KEY`: a unique high-entropy production secret
-- `DEBUG=False`
-- `DATABASE_URL`: the Render PostgreSQL connection URL
-- `ALLOWED_HOSTS`: comma-separated hostnames, without URL schemes
-- `CORS_ALLOWED_ORIGINS`: exact origins permitted to use the public API
-- `CSRF_TRUSTED_ORIGINS`: exact HTTPS origins for trusted admin/CSRF use
-- `SECURE_SSL_REDIRECT=True`
-- `SESSION_COOKIE_SECURE=True`
-- `CSRF_COOKIE_SECURE=True`
-- Optional GitHub and throttle settings documented above
-
-Do not commit `.env` or production credentials. Render must provide `PORT` to Gunicorn. Static files are collected by `build.sh` and served through WhiteNoise.
+The root `render.yaml` configures a free Render web service using Neon for
+PostgreSQL. See [the deployment guide](docs/RENDER_DEPLOYMENT.md) for Blueprint
+setup, required environment variables, OAuth callback configuration, and the
+safe initial-superuser workflow. Never commit `.env` or production credentials.
 
 ---
 
