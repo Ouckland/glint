@@ -22,6 +22,25 @@ class HealthEndpointTests(SimpleTestCase):
         self.assertEqual(response.json(), {"status": "ok"})
 
 
+class WidgetApiCorsTests(SimpleTestCase):
+    def test_api_allows_embeds_from_any_origin_without_credentials(self):
+        response = self.client.get(
+            "/api/v1/health/",
+            HTTP_ORIGIN="https://customer.example",
+        )
+
+        self.assertEqual(response["Access-Control-Allow-Origin"], "*")
+        self.assertNotIn("Access-Control-Allow-Credentials", response)
+
+    def test_cors_does_not_apply_to_marketing_pages(self):
+        response = self.client.get(
+            "/",
+            HTTP_ORIGIN="https://customer.example",
+        )
+
+        self.assertNotIn("Access-Control-Allow-Origin", response)
+
+
 class StaticHeaderTests(SimpleTestCase):
     def test_widget_static_assets_allow_cross_origin_fetch(self):
         headers = {}

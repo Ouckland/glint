@@ -35,8 +35,11 @@ service origin for CSRF. Set `SITE_URL`, `ALLOWED_HOSTS`, and
 GitHub OAuth App callback to exactly match
 `https://<public-host>/accounts/github/callback/`.
 
-Set `CORS_ALLOWED_ORIGINS` to the exact origins of websites that embed Glint
-widgets; it is not the Glint API's own domain unless the widget runs there.
+The public widget API and widget static assets allow cross-origin requests from
+any website, without cookies or credentials. No per-site CORS environment
+variable is needed. This is scoped to `/api/v1/` and `/static/widgets/`; it does
+not enable cross-origin access to Studio or other pages. The widget
+configuration is public by design, and CORS is not an authorization mechanism.
 
 ## Create the initial administrator
 
