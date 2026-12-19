@@ -144,7 +144,7 @@ class Command(BaseCommand):
         )
         categories = {}
         for name, slug in data:
-            category, _ = Category.objects.update_or_create(
+            category, _ = Category.objects.get_or_create(
                 slug=slug,
                 defaults={"name": name, "is_active": True},
             )
@@ -163,7 +163,7 @@ class Command(BaseCommand):
         technologies = {}
         for name in names:
             slug = self._slug(name)
-            technology, _ = Technology.objects.update_or_create(
+            technology, _ = Technology.objects.get_or_create(
                 slug=slug,
                 defaults={"name": name},
             )
@@ -325,6 +325,9 @@ class Command(BaseCommand):
                     notification_type=(
                         CommunityNotification.NotificationType.PROJECT_SUPPORT
                     ),
+                    defaults={
+                        "created_at": now - timedelta(days=days_ago),
+                    },
                 )
 
         visitor = users["glint-demo-visitor"]

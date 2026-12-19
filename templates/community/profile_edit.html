@@ -7,7 +7,7 @@
   <p>Your profile is private until you choose to make it public. Published Community projects require a public profile.</p>
 </section>
 
-<form class="community-form" method="post" enctype="multipart/form-data">
+<form class="community-form community-profile-form" method="post" enctype="multipart/form-data">
   {% csrf_token %}
   {% if form.non_field_errors %}<div class="community-form-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
   <section class="community-form-card">
@@ -15,9 +15,34 @@
     <p>Tell people who you are and what you’re making.</p>
     {% for field in form %}
       {% if field.name == "handle" or field.name == "display_name" or field.name == "bio" or field.name == "location" or field.name == "avatar" %}
-      <div class="community-field{% if field.errors %} has-errors{% endif %}">
+      <div class="community-field community-field-{{ field.name }}{% if field.errors %} has-errors{% endif %}">
         <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {% if field.name == "avatar" %}
+        <div class="community-avatar-dropzone" data-avatar-dropzone>
+          <div class="community-avatar-drop-preview">
+            {% if profile.avatar %}
+            <img src="{{ profile.avatar.url }}" alt="" data-avatar-preview>
+            <span data-avatar-placeholder hidden>{% include "community/_icon.html" with name="user-round" %}</span>
+            {% else %}
+            <span data-avatar-placeholder>{% include "community/_icon.html" with name="user-round" %}</span>
+            <img alt="" data-avatar-preview hidden>
+            {% endif %}
+          </div>
+          <div class="community-avatar-drop-content">
+            <strong>Drop your profile photo here</strong>
+            <span>Choose an image file to give your profile a face.</span>
+            <button class="button button-secondary community-avatar-browse" type="button" data-avatar-browse>
+              {% include "community/_icon.html" with name="plus" %} Choose a photo
+            </button>
+            <div class="community-avatar-file">{{ field }}</div>
+            <span class="community-avatar-file-status" data-avatar-file-status aria-live="polite">
+              {% if profile.avatar %}Current photo{% else %}PNG, JPG, or WebP{% endif %}
+            </span>
+          </div>
+        </div>
+        {% else %}
         {{ field }}
+        {% endif %}
         {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
         {% for error in field.errors %}<span class="community-field-error">{{ error }}</span>{% endfor %}
       </div>
@@ -29,7 +54,7 @@
     <p>Share links you want visitors to see on your public profile.</p>
     {% for field in form %}
       {% if field.name == "website_url" or field.name == "github_url" or field.name == "technology_names" %}
-      <div class="community-field{% if field.errors %} has-errors{% endif %}">
+      <div class="community-field community-field-{{ field.name }}{% if field.errors %} has-errors{% endif %}">
         <label for="{{ field.id_for_label }}">{{ field.label }}</label>
         {{ field }}
         {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
@@ -43,7 +68,7 @@
     <p>A private profile and unpublished projects are only visible to you.</p>
     {% for field in form %}
       {% if field.name == "is_public" %}
-      <div class="community-field{% if field.errors %} has-errors{% endif %}">
+      <div class="community-field community-field-{{ field.name }}{% if field.errors %} has-errors{% endif %}">
         <div class="community-field-checkbox">
           {{ field }}
           <span>

@@ -56,6 +56,9 @@
     {% endif %}
     <a class="button button-secondary" href="{% url 'community:developers' %}">{% include "community/_icon.html" with name="users" %} Meet the builders</a>
   </div>
+  <div class="community-discovery-visual" aria-hidden="true">
+    {% include "community/_icon.html" with name="star" %}
+  </div>
 </section>
 
 {% if categories %}
