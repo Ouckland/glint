@@ -1,0 +1,67 @@
+{% extends "community/base.html" %}
+{% block title %}Explore projects — Glint Community{% endblock %}
+{% block content %}
+<section class="community-heading">
+  <p class="section-code">GLINT / PROJECTS</p>
+  <h1>Explore projects.</h1>
+  <p>Find useful things people are building, from early ideas to launched products.</p>
+</section>
+
+<form class="community-filter-form" method="get" action="{% url 'community:projects' %}">
+  <div class="community-search-field">
+    <label class="sr-only" for="{{ form.q.id_for_label }}">Search projects</label>
+    <input id="{{ form.q.id_for_label }}" type="search" name="{{ form.q.name }}" value="{{ form.q.value|default:'' }}" maxlength="100" placeholder="Search projects, people, or technologies">
+    <button class="button button-primary" type="submit">Search</button>
+  </div>
+  <div class="community-filter-row">
+    {% for field in form %}
+      {% if field.name != "q" %}
+      <label class="community-filter-control">
+        <span>{{ field.label }}</span>
+        {{ field }}
+      </label>
+      {% endif %}
+    {% endfor %}
+    <button class="button button-secondary" type="submit">Apply filters</button>
+    <a class="button button-quiet" href="{% url 'community:projects' %}">Clear all</a>
+  </div>
+  {% if form.errors %}
+  <div class="community-form-errors" role="alert">
+    <p>Check your search and filters:</p>
+    {{ form.errors }}
+  </div>
+  {% endif %}
+</form>
+
+<section class="community-directory-results" aria-live="polite">
+  <div class="community-section-heading">
+    <div><p class="section-code">PUBLIC PROJECTS</p><h2>{{ page.paginator.count }} project{{ page.paginator.count|pluralize }}</h2></div>
+    {% if form.is_bound and form.q.value %}<span>Results for “{{ form.q.value }}”</span>{% endif %}
+  </div>
+  {% if page.object_list %}
+  <div class="community-project-grid">
+    {% for publication in page.object_list %}
+    {% include "community/_project_card.html" %}
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="community-empty">
+    <h2>No projects match those filters</h2>
+    <p>Try a different search or clear one of the selected filters.</p>
+    <a class="button button-secondary" href="{% url 'community:projects' %}">Clear filters</a>
+  </div>
+  {% endif %}
+</section>
+
+{% if page.has_other_pages %}
+<nav class="community-pagination" aria-label="Project pages">
+  {% if page.has_previous %}
+  <a class="button button-secondary" href="?{% if query_params %}{{ query_params }}&amp;{% endif %}page={{ page.previous_page_number }}">Previous</a>
+  {% endif %}
+  <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}
+  <a class="button button-secondary" href="?{% if query_params %}{{ query_params }}&amp;{% endif %}page={{ page.next_page_number }}">Next</a>
+  {% endif %}
+</nav>
+{% endif %}
+{% endblock %}

@@ -38,19 +38,7 @@
   {% if projects %}
   <div class="community-project-grid">
     {% for publication in projects %}
-    <a class="community-project-card" href="{% url 'community:project_detail' publication.slug %}">
-      {% if publication.cover_image %}
-      <img class="community-project-cover" src="{{ publication.cover_image.url }}" alt="">
-      {% else %}
-      <div class="community-project-cover community-cover-fallback" aria-hidden="true"><span>{{ publication.title|first|upper }}</span></div>
-      {% endif %}
-      <span class="community-project-copy">
-        <span class="community-project-category">{{ publication.category.name|default:"Project" }}</span>
-        <strong>{{ publication.title }}</strong>
-        <span>{{ publication.short_description }}</span>
-        <small>{{ publication.project_status|title }}</small>
-      </span>
-    </a>
+    {% include "community/_project_card.html" %}
     {% endfor %}
   </div>
   {% else %}

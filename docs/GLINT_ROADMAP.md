@@ -6,7 +6,7 @@ Glint is one Django monolith with a shared PostgreSQL database and shared projec
 |---|---|---|
 | 1 | Widget | Implemented |
 | 2 | Studio | Implemented |
-| 3 | Community | Phases 1–2 implemented; broader discovery and engagement remain future work |
+| 3 | Community | Phases 1–4 implemented; additional social features remain future work |
 
 ## Target 1 — Glint Widget
 
@@ -36,5 +36,10 @@ drafts, preview them privately, publish, and unpublish without affecting their
 Widget configuration or analytics.
 
 Community references shared `Project` records through a separate publication
-record. Project discovery, search, richer engagement, and other community
-features remain future work; do not present them as implemented.
+record. Public discovery includes a project directory with bounded text search,
+category, technology, and status filters, recent/updated/popularity sorting,
+pagination, and project detail pages with related projects. Signed-in users can
+support other developers' published projects and privately bookmark projects.
+Unique constraints prevent duplicate likes or bookmarks; bookmarks and saved
+project lists are private. Comments, follows, and notifications are not
+implemented.

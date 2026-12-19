@@ -34,6 +34,7 @@
       <span>{{ publication.project.owner.community_profile.display_name|default:publication.project.owner.username }}</span>
       {% endif %}
     </div>
+    <p class="community-published-date">Published {{ publication.published_at|date:"F j, Y" }}</p>
     {% if publication.description %}<div class="community-project-description">{{ publication.description|linebreaks }}</div>{% endif %}
     {% if publication.technologies.all %}
     <div class="community-tags" aria-label="Technologies">
@@ -44,9 +45,26 @@
       {% if publication.website_url %}<a class="button button-primary" href="{{ publication.website_url }}" target="_blank" rel="noopener noreferrer">Visit project</a>{% endif %}
       {% if publication.project.repository_url %}<a class="button button-secondary" href="{{ publication.project.repository_url }}" target="_blank" rel="noopener noreferrer">View on GitHub</a>{% endif %}
     </div>
+    {% if not preview %}
+    {% include "community/_engagement_controls.html" %}
+    {% endif %}
     {% if preview and publication.publication_status == "published" %}
     <p class="community-preview-note">This project is currently published and visible to everyone.</p>
     {% endif %}
   </div>
 </article>
+
+{% if related_projects %}
+<section class="community-section community-related-projects">
+  <div class="community-section-heading">
+    <div><p class="section-code">KEEP EXPLORING</p><h2>Related projects</h2></div>
+    <a href="{% url 'community:projects' %}">Browse all projects</a>
+  </div>
+  <div class="community-project-grid">
+    {% for related in related_projects %}
+    {% include "community/_project_card.html" with publication=related %}
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
 {% endblock %}

@@ -1,0 +1,61 @@
+<div class="community-engagement" aria-label="Project interactions">
+  {% if request.user.is_authenticated %}
+    {% if request.user.pk != publication.project.owner_id %}
+    <form method="post" action="{% url 'community:project_like' publication.slug %}" data-engagement-form data-engagement-kind="like">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="{% if publication.is_liked %}unlike{% else %}like{% endif %}">
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <button
+        class="community-engagement-button{% if publication.is_liked %} is-active{% endif %}"
+        type="submit"
+        aria-label="{% if publication.is_liked %}Remove support{% else %}Support this project{% endif %}; {{ publication.like_count|default:0 }} support{{ publication.like_count|default:0|pluralize }}"
+        aria-pressed="{{ publication.is_liked|yesno:'true,false' }}"
+        title="{% if publication.is_liked %}Remove your support{% else %}Support this project{% endif %}"
+      >
+        <span data-icon="heart"></span>
+        <span data-engagement-label>{% if publication.is_liked %}Supported{% else %}Support{% endif %}</span>
+        <span class="community-engagement-count" data-engagement-count>{{ publication.like_count|default:0 }}</span>
+      </button>
+    </form>
+    {% else %}
+    <span class="community-own-project-label">Your project</span>
+    {% endif %}
+    {% if not preview %}
+    <form method="post" action="{% url 'community:project_bookmark' publication.slug %}" data-engagement-form data-engagement-kind="bookmark"{% if remove_bookmark_after %} data-remove-on-inactive="true"{% endif %}>
+      {% csrf_token %}
+      <input type="hidden" name="action" value="{% if publication.is_bookmarked %}unbookmark{% else %}bookmark{% endif %}">
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <button
+        class="community-engagement-button{% if publication.is_bookmarked %} is-active{% endif %}"
+        type="submit"
+        aria-label="{% if publication.is_bookmarked %}Remove from saved projects{% else %}Save project{% endif %}"
+        aria-pressed="{{ publication.is_bookmarked|yesno:'true,false' }}"
+        title="{% if publication.is_bookmarked %}Remove from saved projects{% else %}Save project{% endif %}"
+      >
+        <span data-icon="bookmark"></span>
+        <span data-engagement-label>{% if publication.is_bookmarked %}Saved{% else %}Save{% endif %}</span>
+      </button>
+    </form>
+    {% endif %}
+  {% else %}
+  <a
+    class="community-engagement-button community-engagement-login"
+    href="{% url 'accounts:login' %}?next={{ request.get_full_path|urlencode }}"
+    aria-label="Sign in to support this project. {{ publication.like_count|default:0 }} current supports."
+  >
+    <span data-icon="heart"></span>
+    <span>Support</span>
+    <span class="community-engagement-count">{{ publication.like_count|default:0 }}</span>
+  </a>
+  <a
+    class="community-engagement-button community-engagement-login"
+    href="{% url 'accounts:login' %}?next={{ request.get_full_path|urlencode }}"
+    aria-label="Sign in to save this project."
+    title="Sign in to save this project"
+  >
+    <span data-icon="bookmark"></span>
+    <span>Save</span>
+  </a>
+  {% endif %}
+  <span class="community-interaction-status" aria-live="polite"></span>
+</div>

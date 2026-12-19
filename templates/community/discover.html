@@ -1,0 +1,89 @@
+{% extends "community/base.html" %}
+{% block title %}Discover projects — Glint Community{% endblock %}
+{% block content %}
+<section class="community-discovery-hero">
+  <div>
+    <p class="section-code">GLINT / COMMUNITY</p>
+    <h1>Good work deserves to be found.</h1>
+    <p>Explore useful projects from developers building and sharing their work.</p>
+    <div class="community-hero-actions">
+      <a class="button button-primary" href="{% url 'community:projects' %}">Explore projects</a>
+      {% if request.user.is_authenticated %}
+      <a class="button button-secondary" href="{% url 'projects:studio_projects' %}">Share a project</a>
+      {% else %}
+      <a class="button button-secondary" href="{% url 'accounts:login' %}?next={% url 'projects:studio_projects' %}">Share your work</a>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+{% if has_popular %}
+<section class="community-section">
+  <div class="community-section-heading">
+    <div><p class="section-code">COMMUNITY SUPPORTED</p><h2>Popular projects</h2></div>
+    <a href="{% url 'community:projects' %}?sort=popular">View supported projects</a>
+  </div>
+  <div class="community-project-grid">
+    {% for publication in popular_projects %}
+    {% include "community/_project_card.html" %}
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="community-section">
+  <div class="community-section-heading">
+    <div><p class="section-code">FRESHLY SHARED</p><h2>Recently published</h2></div>
+    <a href="{% url 'community:projects' %}?sort=recent">Browse all projects</a>
+  </div>
+  {% if recent_projects %}
+  <div class="community-project-grid">
+    {% for publication in recent_projects %}
+    {% include "community/_project_card.html" %}
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="community-empty">
+    <h2>Projects are getting ready to shine</h2>
+    <p>Published projects will show up here when developers share their work.</p>
+    {% if request.user.is_authenticated %}
+    <a class="button button-primary" href="{% url 'projects:studio_projects' %}">Choose a Studio project</a>
+    {% else %}
+    <a class="button button-primary" href="{% url 'accounts:login' %}?next={% url 'projects:studio_projects' %}">Sign in to share a project</a>
+    {% endif %}
+  </div>
+  {% endif %}
+</section>
+
+{% if categories %}
+<section class="community-section">
+  <div class="community-section-heading">
+    <div><p class="section-code">FIND YOUR INTEREST</p><h2>Explore by category</h2></div>
+    <a href="{% url 'community:projects' %}">All categories</a>
+  </div>
+  <div class="community-taxonomy-list">
+    {% for category in categories %}
+    <a class="community-taxonomy-link" href="{% url 'community:projects' %}?category={{ category.slug|urlencode }}">
+      <span>{{ category.name }}</span><small>{{ category.project_count }} project{{ category.project_count|pluralize }}</small>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if technologies %}
+<section class="community-section">
+  <div class="community-section-heading">
+    <div><p class="section-code">BUILT WITH</p><h2>Explore by technology</h2></div>
+    <a href="{% url 'community:projects' %}">All technologies</a>
+  </div>
+  <div class="community-taxonomy-list community-tech-list">
+    {% for technology in technologies %}
+    <a class="community-taxonomy-link" href="{% url 'community:projects' %}?technology={{ technology.slug|urlencode }}">
+      <span>{{ technology.name }}</span><small>{{ technology.project_count }} project{{ technology.project_count|pluralize }}</small>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

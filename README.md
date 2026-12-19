@@ -4,7 +4,7 @@
 
 Glint helps developers make useful projects easier to see, support, and understand.
 
-Today, Glint includes an embeddable project-support widget and a private workspace for managing projects, widgets, and engagement. Community is being built in phases: public developer profiles and opt-in project publishing are available, while broader discovery and engagement features remain upcoming.
+Today, Glint includes an embeddable project-support widget, a private workspace for managing projects and widgets, and a Community for discovering and supporting published projects. Community publishing is opt-in; developer profiles are private by default.
 
 Try Glint at [useglint.onrender.com](https://useglint.onrender.com).
 
@@ -28,7 +28,7 @@ A private workspace to manage projects and widgets, configure appearance, get em
 
 ### Glint Community
 
-The first Community phases provide opt-in public developer profiles and project publishing from Studio. Profiles are private by default, and publishing requires a public profile. A broader project discovery experience, search, and community interactions are planned—not yet available.
+Community lets developers publish Studio projects to public profiles, and lets visitors browse, search, and filter published projects. Signed-in users can support projects and privately save them for later. Comments, follows, and notifications are not currently available.
 
 ---
 
@@ -40,7 +40,7 @@ Glint uses one Django monolith and shared project/widget data.
 |---|---|---|
 | 1 | Glint Widget and supporting API | Implemented |
 | 2 | Glint Studio private management workspace | Implemented |
-| 3 | Glint Community | Profiles and project publishing implemented; broader discovery and engagement are upcoming |
+| 3 | Glint Community | Profiles, publishing, project discovery, support, and private bookmarks implemented |
 
 - [Revised roadmap](docs/GLINT_ROADMAP.md)
 - [Shared architecture](docs/ARCHITECTURE.md)
@@ -155,7 +155,7 @@ Glint is being built around a few core principles:
 
 ## Current Status
 
-The Widget and Studio are implemented. Community currently supports private-by-default developer profiles, a public developer directory, and owner-managed project drafts, previews, publication, and unpublishing. Project pages use a separate publication record referencing the existing Studio project. Community-wide search and richer discovery/engagement remain future work.
+The Widget and Studio are implemented. Community supports private-by-default developer profiles, owner-managed project drafts, previews, publication, and unpublishing, plus public project discovery with search, filters, sorting, and pagination. Signed-in users can support published projects and privately bookmark them. Project pages use a separate publication record referencing the existing Studio project; comments, follows, and notifications remain future work.
 
 Repository metadata is synchronized on demand or when `last_synced_at` exceeds the configured refresh interval. Failures preserve the last successful stored metadata.
 
@@ -260,7 +260,7 @@ safe initial-superuser workflow. Never commit `.env` or production credentials.
 
 Glint is being developed with the goal of becoming a useful tool for the developer community.
 
-Contribution guidelines, development instructions, and issue templates will be introduced as the project becomes ready for external contributions.
+Contributions are welcome. Please discuss substantial changes in an issue before opening a pull request, include focused tests for behavior changes, and run the checks described above.
 
 ---
 

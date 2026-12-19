@@ -3,28 +3,28 @@
 <section class="community-hero">
   <div class="story-shell community-hero-grid">
     <div class="community-hero-copy">
-      <p class="section-code">GLINT / COMMUNITY / COMING LATER</p>
+      <p class="section-code">GLINT / COMMUNITY / LIVE</p>
       <h1>Projects deserve<br><span>to be found.</span></h1>
-      <p>Glint Community is intended to connect useful developer work with the people who want to discover it.</p>
+      <p>Browse projects developers choose to share, learn about the people behind them, and keep useful work close.</p>
       <div class="community-hero-actions">
-        <a class="button button-primary" href="{% url 'studio' %}">Explore Glint Studio <span data-icon="arrow-right"></span></a>
+        <a class="button button-primary" href="{% url 'community:home' %}">Discover projects <span data-icon="arrow-right"></span></a>
         <a class="button button-tertiary" href="{% url 'widget' %}">Explore Widget <span data-icon="external-link"></span></a>
       </div>
     </div>
-    <div class="community-discovery-preview" aria-label="Conceptual project discovery preview">
-      <div class="community-preview-label">CONCEPT PREVIEW / NOT LIVE</div>
+    <div class="community-discovery-preview" aria-label="Illustrative Community overview">
+      <div class="community-preview-label">COMMUNITY / LIVE</div>
       <div class="community-preview-header">
         <span>Discover projects</span>
-        <span>Curated feed</span>
+        <span>Search and explore</span>
       </div>
       <div class="community-preview-feature">
-        <span class="community-preview-kicker">Project spotlight</span>
-        <strong>Useful work,<br>clearly presented.</strong>
-        <p>Repository context, project purpose and creator information in one focused view.</p>
+        <span class="community-preview-kicker">Project directory</span>
+        <strong>Find work by<br>what matters.</strong>
+        <p>Search public projects and filter by category, technology, and status.</p>
       </div>
       <div class="community-preview-list">
-        <div><i></i><span><b>Project discovery</b><small>Browse by focus and relevance</small></span></div>
-        <div><i></i><span><b>Developer profiles</b><small>Understand the work behind a project</small></span></div>
+        <div><i></i><span><b>Project discovery</b><small>Browse recent and supported work</small></span></div>
+        <div><i></i><span><b>Developer profiles</b><small>See projects shared by their creators</small></span></div>
       </div>
     </div>
   </div>
@@ -37,8 +37,8 @@
       <h2>Discovery should<br>feel intentional.</h2>
     </div>
     <div class="community-section-copy">
-      <p>Useful projects are often buried across repositories, documentation sites and personal portfolios. Community is planned as a place to make that work easier to understand and easier to find.</p>
-      <p>The intended relationship is direct: creators present their work, developers explore it, and meaningful engagement can grow around the projects themselves.</p>
+      <p>Useful projects are often buried across repositories, documentation sites and personal portfolios. Community gives developers a place to share project context and gives visitors a focused way to find it.</p>
+      <p>Developers control what they publish. Profiles are private by default, and projects appear publicly only when their owner publishes them.</p>
     </div>
   </div>
 </section>
@@ -48,27 +48,27 @@
     <div class="community-section-heading">
       <p class="section-code">02 / PROJECT DISCOVERY</p>
       <h2>A clearer way to<br>explore the work.</h2>
-      <p>The following is a conceptual preview. Community discovery is not implemented yet.</p>
+      <p>Search, filter, and sort public projects by the details that help you find relevant work.</p>
     </div>
     <div class="community-concept-grid">
       <article class="community-concept-card community-concept-card--feature">
-        <span>PROJECT PREVIEW</span>
+        <span>DISCOVERY OVERVIEW</span>
         <div class="community-project-surface">
-          <small>PROJECT PURPOSE</small>
-          <strong>What this project helps developers do</strong>
-          <p>Clear context, repository details and a direct path to the work.</p>
+          <small>PROJECT DETAILS</small>
+          <strong>Purpose, status, and technologies</strong>
+          <p>Each published project has its own page with creator context and links.</p>
           <div><i></i><i></i><i></i></div>
         </div>
       </article>
       <article class="community-concept-card">
         <span>DISCOVERY CONTEXT</span>
-        <h3>Find work by what it solves.</h3>
-        <p>Project categories and focused discovery are intended to help people understand relevance before opening a repository.</p>
+        <h3>Find work in different ways.</h3>
+        <p>Search by project or developer, then filter by category, technology, or project status.</p>
       </article>
       <article class="community-concept-card">
         <span>CREATOR CONTEXT</span>
         <h3>See the person behind the project.</h3>
-        <p>Developer profiles are planned to connect projects with the creator's wider work and purpose.</p>
+        <p>Public profiles collect the projects a developer has chosen to share.</p>
       </article>
     </div>
   </div>
@@ -77,7 +77,7 @@
 <section class="community-section community-section--editorial">
   <div class="story-shell community-editorial-grid">
     <div class="community-profile-preview" aria-label="Conceptual developer profile preview">
-      <span>CONCEPT / DEVELOPER PROFILE</span>
+      <span>PROFILE EXAMPLE</span>
       <div class="community-profile-avatar">G</div>
       <strong>Developer profile</strong>
       <p>Project history, focus and creator context.</p>
@@ -86,8 +86,8 @@
     <div>
       <p class="section-code">03 / DEVELOPER PROFILES</p>
       <h2>Context beyond<br>a repository.</h2>
-      <p>Profiles are intended to give developers a focused place to present their work, explain their interests and make a coherent set of projects easier to understand.</p>
-      <p>They are a future concept—not a live directory or an available account feature.</p>
+      <p>Developers can describe their work, list technologies, and link their public projects from one profile.</p>
+      <p>Profiles begin private. A developer must choose to make a profile public before publishing projects.</p>
     </div>
   </div>
 </section>
@@ -99,9 +99,9 @@
       <h2>Engagement with<br>a clear purpose.</h2>
     </div>
     <div class="community-engagement-list">
-      <article><span>01</span><div><strong>Likes</strong><p>Planned lightweight signals for work people value.</p></div></article>
-      <article><span>02</span><div><strong>Bookmarks</strong><p>Planned ways to keep useful projects close.</p></div></article>
-      <article><span>03</span><div><strong>Creator connection</strong><p>A future path for meaningful interaction around projects.</p></div></article>
+      <article><span>01</span><div><strong>Support</strong><p>Signed-in visitors can show support for projects they value.</p></div></article>
+      <article><span>02</span><div><strong>Bookmarks</strong><p>Save projects to a private list and revisit them later.</p></div></article>
+      <article><span>03</span><div><strong>More ways to connect</strong><p>Comments, follows, and notifications are not available yet.</p></div></article>
     </div>
   </div>
 </section>
@@ -115,7 +115,7 @@
     <div class="community-ecosystem">
       <article><span>STUDIO</span><strong>Manage the work.</strong><p>Use Glint Studio to connect repositories, configure widgets and keep project context organized.</p><a class="button button-tertiary" href="{% url 'studio' %}">Explore Studio <span data-icon="arrow-right"></span></a></article>
       <article><span>WIDGET</span><strong>Support the work.</strong><p>Place a focused support experience alongside the project people are already viewing.</p><a class="button button-tertiary" href="{% url 'widget' %}">Explore Widget <span data-icon="arrow-right"></span></a></article>
-      <article><span>COMMUNITY</span><strong>Discover the work.</strong><p>Community is the planned discovery layer, designed to complement—not replace—Studio and Widget.</p><span class="community-status">PLANNED / NOT LAUNCHED</span></article>
+      <article><span>COMMUNITY</span><strong>Discover the work.</strong><p>Browse public projects and developer profiles, show support, and privately save projects.</p><span class="community-status">AVAILABLE</span></article>
     </div>
   </div>
 </section>
@@ -124,10 +124,10 @@
   <div class="story-shell community-closing-inner">
     <p class="section-code">START WITH WHAT EXISTS</p>
     <h2>Give your work<br>a working path.</h2>
-    <p>Glint Studio and Widget are available today. Community remains an honest, clearly labelled direction for the future.</p>
+    <p>Glint Studio, Widget, and Community are available today. Community is growing in phases, with additional social features still ahead.</p>
     <div class="community-hero-actions">
       <a class="button button-primary" href="{% url 'studio' %}">Open Glint Studio <span data-icon="arrow-right"></span></a>
-      <a class="button button-tertiary" href="{% url 'widget' %}">Explore Widget <span data-icon="external-link"></span></a>
+      <a class="button button-tertiary" href="{% url 'community:home' %}">Discover projects <span data-icon="arrow-right"></span></a>
     </div>
   </div>
 </section>

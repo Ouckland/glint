@@ -44,6 +44,12 @@ duplicate it. Community-curated descriptions, images, categories, and
 technologies live on the publication record so GitHub synchronization cannot
 overwrite those fields.
 
+Public discovery filters exclusively to published projects owned by developers
+with public profiles. Search and taxonomy/status filters are served from the
+database, and project lists are paginated. Likes are public counts; bookmarks
+are private to the signed-in user. Unique constraints enforce one like and one
+bookmark per user and project. A developer cannot like their own project.
+
 ## Data boundaries
 
 - Projects and widgets remain usable without Community publication.
@@ -51,6 +57,7 @@ overwrite those fields.
 - Publication visibility is distinct from the private Studio project record.
 - Only published projects belonging to public profiles are returned by public
   Community views.
+- Bookmark lists are authenticated and never expose another user's saved items.
 - A draft preview is owner-only; unpublishing does not delete the Studio
   project or its widgets.
 - The public Widget API and Community pages do not expose private Studio

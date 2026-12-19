@@ -203,3 +203,86 @@ class ProjectPublication(models.Model):
 
     def __str__(self):
         return self.title
+
+
+def _validate_publication_for_engagement(publication):
+    if publication.publication_status != ProjectPublication.PublicationStatus.PUBLISHED:
+        raise ValidationError(
+            {"publication": "Only published projects can be interacted with."}
+        )
+    owner_id = publication.project.owner_id
+    has_public_profile = DeveloperProfile.objects.filter(
+        user_id=owner_id,
+        is_public=True,
+    ).exclude(handle__isnull=True).exclude(handle="").exists()
+    if not has_public_profile:
+        raise ValidationError(
+            {"publication": "Only projects from public developer profiles can be interacted with."}
+        )
+
+
+class ProjectLike(models.Model):
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="community_likes",
+    )
+    publication = models.ForeignKey(
+        ProjectPublication,
+        on_delete=models.CASCADE,
+        related_name="likes",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "publication"],
+                name="community_like_unique",
+            ),
+        ]
+
+    def clean(self):
+        super().clean()
+        if not self.user_id or not self.publication_id:
+            return
+        _validate_publication_for_engagement(self.publication)
+        if self.publication.project.owner_id == self.user_id:
+            raise ValidationError(
+                {"publication": "You cannot support your own project."}
+            )
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        super().save(*args, **kwargs)
+
+
+class ProjectBookmark(models.Model):
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="community_bookmarks",
+    )
+    publication = models.ForeignKey(
+        ProjectPublication,
+        on_delete=models.CASCADE,
+        related_name="bookmarks",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "publication"],
+                name="community_bookmark_unique",
+            ),
+        ]
+
+    def clean(self):
+        super().clean()
+        if self.publication_id:
+            _validate_publication_for_engagement(self.publication)
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        super().save(*args, **kwargs)

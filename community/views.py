@@ -1,15 +1,40 @@
+from urllib.parse import urlencode
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
-from django.db.models import Count, Q
+from django.db.models import (
+    BooleanField,
+    Count,
+    Exists,
+    Max,
+    OuterRef,
+    Q,
+    Value,
+)
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.text import slugify
+from django.views.decorators.http import require_POST
 
-from community.forms import DeveloperProfileForm, ProjectPublicationForm
-from community.models import DeveloperProfile, ProjectPublication
+from community.forms import (
+    DeveloperProfileForm,
+    ProjectDirectoryForm,
+    ProjectPublicationForm,
+)
+from community.models import (
+    Category,
+    DeveloperProfile,
+    ProjectBookmark,
+    ProjectLike,
+    ProjectPublication,
+    Technology,
+)
 from projects.models import Project
 
 
@@ -22,6 +47,161 @@ def _unique_public_slug(title):
         slug = f"{base[:160 - len(suffix_text)]}{suffix_text}"
         suffix += 1
     return slug
+
+
+def _public_projects(user=None):
+    projects = (
+        ProjectPublication.objects.filter(
+            publication_status=ProjectPublication.PublicationStatus.PUBLISHED,
+            project__owner__isnull=False,
+            project__owner__community_profile__is_public=True,
+        )
+        .select_related(
+            "project",
+            "project__owner",
+            "project__owner__community_profile",
+            "category",
+        )
+        .prefetch_related("technologies")
+        .annotate(like_count=Count("likes", distinct=True))
+    )
+    if user is not None and user.is_authenticated:
+        projects = projects.annotate(
+            is_liked=Exists(
+                ProjectLike.objects.filter(
+                    publication_id=OuterRef("pk"),
+                    user_id=user.pk,
+                )
+            ),
+            is_bookmarked=Exists(
+                ProjectBookmark.objects.filter(
+                    publication_id=OuterRef("pk"),
+                    user_id=user.pk,
+                )
+            ),
+        )
+    else:
+        projects = projects.annotate(
+            is_liked=Value(False, output_field=BooleanField()),
+            is_bookmarked=Value(False, output_field=BooleanField()),
+        )
+    return projects
+
+
+def _public_categories():
+    visibility = Q(
+        publications__publication_status=ProjectPublication.PublicationStatus.PUBLISHED,
+        publications__project__owner__isnull=False,
+        publications__project__owner__community_profile__is_public=True,
+    )
+    return (
+        Category.objects.filter(is_active=True)
+        .annotate(project_count=Count("publications", filter=visibility, distinct=True))
+        .filter(project_count__gt=0)
+        .order_by("name")
+    )
+
+
+def _public_technologies():
+    visibility = Q(
+        publications__publication_status=ProjectPublication.PublicationStatus.PUBLISHED,
+        publications__project__owner__isnull=False,
+        publications__project__owner__community_profile__is_public=True,
+    )
+    return (
+        Technology.objects.filter(publications__isnull=False)
+        .annotate(
+            project_count=Count("publications", filter=visibility, distinct=True)
+        )
+        .filter(project_count__gt=0)
+        .order_by("name")
+    )
+
+
+def _has_public_likes():
+    return ProjectLike.objects.filter(
+        publication__publication_status=ProjectPublication.PublicationStatus.PUBLISHED,
+        publication__project__owner__isnull=False,
+        publication__project__owner__community_profile__is_public=True,
+    ).exists()
+
+
+def discovery_home(request):
+    projects = _public_projects(request.user)
+    recent_projects = projects.order_by("-published_at", "-pk")[:9]
+    has_popular = projects.filter(like_count__gt=0).exists()
+    popular_projects = (
+        projects.filter(like_count__gt=0).order_by("-like_count", "-published_at")[:6]
+        if has_popular
+        else []
+    )
+    return render(
+        request,
+        "community/discover.html",
+        {
+            "recent_projects": recent_projects,
+            "popular_projects": popular_projects,
+            "categories": _public_categories()[:8],
+            "technologies": _public_technologies()[:12],
+            "has_popular": has_popular,
+        },
+    )
+
+
+def project_directory(request):
+    include_popular = _has_public_likes()
+    form = ProjectDirectoryForm(
+        request.GET if request.GET else None,
+        include_popular=include_popular,
+    )
+    projects = _public_projects(request.user)
+    filters = {}
+    if form.is_bound and form.is_valid():
+        filters = form.cleaned_data
+    if filters:
+        if filters.get("q"):
+            query = filters["q"]
+            projects = projects.filter(
+                Q(title__icontains=query)
+                | Q(short_description__icontains=query)
+                | Q(description__icontains=query)
+                | Q(project__owner__username__icontains=query)
+                | Q(project__owner__community_profile__handle__icontains=query)
+                | Q(
+                    project__owner__community_profile__display_name__icontains=query
+                )
+                | Q(technologies__name__icontains=query)
+                | Q(category__name__icontains=query)
+            ).distinct()
+        if filters.get("category"):
+            projects = projects.filter(category__slug=filters["category"])
+        if filters.get("technology"):
+            projects = projects.filter(technologies__slug=filters["technology"])
+        if filters.get("status"):
+            projects = projects.filter(project_status=filters["status"])
+
+    sort = filters.get("sort") or "recent"
+    if sort == "updated":
+        projects = projects.order_by("-updated_at", "-published_at", "-pk")
+    elif sort == "popular" and include_popular:
+        projects = projects.order_by("-like_count", "-published_at", "-pk")
+    else:
+        sort = "recent"
+        projects = projects.order_by("-published_at", "-pk")
+
+    page = Paginator(projects, 12).get_page(request.GET.get("page"))
+    query_params = request.GET.copy()
+    query_params.pop("page", None)
+    return render(
+        request,
+        "community/project_directory.html",
+        {
+            "form": form,
+            "page": page,
+            "query_params": query_params.urlencode(),
+            "sort": sort,
+        },
+    )
 
 
 def developer_list(request):
@@ -53,15 +233,9 @@ def developer_detail(request, handle):
         handle=handle,
         is_public=True,
     )
-    projects = (
-        ProjectPublication.objects.filter(
-            project__owner=profile.user,
-            publication_status=ProjectPublication.PublicationStatus.PUBLISHED,
-        )
-        .select_related("project", "category")
-        .prefetch_related("technologies")
-        .order_by("-published_at", "-updated_at")
-    )
+    projects = _public_projects(request.user).filter(
+        project__owner=profile.user
+    ).order_by("-published_at", "-updated_at")
     return render(
         request,
         "community/developer_detail.html",
@@ -102,23 +276,191 @@ def profile_edit(request):
 
 
 def project_detail(request, slug):
-    publication = get_object_or_404(
+    publication = get_object_or_404(_public_projects(request.user), slug=slug)
+    related_projects = _public_projects(request.user).exclude(pk=publication.pk)
+    if publication.category_id:
+        related_projects = related_projects.filter(category_id=publication.category_id)
+    else:
+        related_projects = related_projects.filter(
+            technologies__in=publication.technologies.all()
+        ).distinct()
+    return render(
+        request,
+        "community/project_detail.html",
+        {
+            "publication": publication,
+            "preview": False,
+            "related_projects": related_projects[:3],
+        },
+    )
+
+
+@login_required
+def bookmarked_projects(request):
+    projects = (
+        _public_projects(request.user)
+        .filter(bookmarks__user=request.user)
+        .annotate(
+            saved_at=Max(
+                "bookmarks__created_at",
+                filter=Q(bookmarks__user=request.user),
+            )
+        )
+        .order_by("-saved_at", "-published_at")
+    )
+    page = Paginator(projects, 12).get_page(request.GET.get("page"))
+    query_params = request.GET.copy()
+    query_params.pop("page", None)
+    return render(
+        request,
+        "community/bookmarks.html",
+        {"page": page, "query_params": query_params.urlencode()},
+    )
+
+
+def _expects_json(request):
+    return "application/json" in request.headers.get("Accept", "")
+
+
+def _interaction_login_url(request):
+    query = urlencode({"next": request.get_full_path()})
+    return f"{reverse('accounts:login')}?{query}"
+
+
+def _interaction_error(request, message, status, publication=None):
+    if _expects_json(request):
+        response_data = {"error": message}
+        if status == 401:
+            response_data["login_url"] = _interaction_login_url(request)
+        return JsonResponse(response_data, status=status)
+    messages.error(request, message)
+    target = request.POST.get("next", "")
+    if not url_has_allowed_host_and_scheme(
+        target,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        target = (
+            reverse("community:project_detail", args=[publication.slug])
+            if publication
+            else reverse("community:home")
+        )
+    return redirect(target)
+
+
+def _interaction_success(request, publication, active, count, label):
+    if _expects_json(request):
+        return JsonResponse(
+            {
+                "active": active,
+                "count": count,
+                "message": label,
+            }
+        )
+    messages.success(request, label)
+    target = request.POST.get("next", "")
+    if not url_has_allowed_host_and_scheme(
+        target,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        target = reverse("community:project_detail", args=[publication.slug])
+    return redirect(target)
+
+
+def _get_engagement_project(slug):
+    return get_object_or_404(
         ProjectPublication.objects.select_related(
             "project",
             "project__owner",
-            "project__owner__community_profile",
-            "category",
-        )
-        .prefetch_related("technologies"),
+        ),
         slug=slug,
         publication_status=ProjectPublication.PublicationStatus.PUBLISHED,
         project__owner__isnull=False,
         project__owner__community_profile__is_public=True,
     )
-    return render(
+
+
+@require_POST
+def toggle_project_like(request, slug):
+    if not request.user.is_authenticated:
+        return _interaction_error(
+            request,
+            "Sign in to support projects.",
+            401,
+        )
+    publication = _get_engagement_project(slug)
+    action = request.POST.get("action")
+    if action not in {"like", "unlike"}:
+        return _interaction_error(request, "Invalid support action.", 400, publication)
+    if action == "like":
+        if publication.project.owner_id == request.user.pk:
+            return _interaction_error(
+                request,
+                "You cannot support your own project.",
+                403,
+                publication,
+            )
+        ProjectLike.objects.get_or_create(
+            user=request.user,
+            publication=publication,
+        )
+    else:
+        ProjectLike.objects.filter(
+            user=request.user,
+            publication=publication,
+        ).delete()
+    active = ProjectLike.objects.filter(
+        user=request.user,
+        publication=publication,
+    ).exists()
+    count = ProjectLike.objects.filter(publication=publication).count()
+    return _interaction_success(
         request,
-        "community/project_detail.html",
-        {"publication": publication, "preview": False},
+        publication,
+        active,
+        count,
+        "Support added." if active else "Support removed.",
+    )
+
+
+@require_POST
+def toggle_project_bookmark(request, slug):
+    if not request.user.is_authenticated:
+        return _interaction_error(
+            request,
+            "Sign in to save projects.",
+            401,
+        )
+    publication = _get_engagement_project(slug)
+    action = request.POST.get("action")
+    if action not in {"bookmark", "unbookmark"}:
+        return _interaction_error(
+            request,
+            "Invalid bookmark action.",
+            400,
+            publication,
+        )
+    if action == "bookmark":
+        ProjectBookmark.objects.get_or_create(
+            user=request.user,
+            publication=publication,
+        )
+    else:
+        ProjectBookmark.objects.filter(
+            user=request.user,
+            publication=publication,
+        ).delete()
+    active = ProjectBookmark.objects.filter(
+        user=request.user,
+        publication=publication,
+    ).exists()
+    return _interaction_success(
+        request,
+        publication,
+        active,
+        0,
+        "Project saved." if active else "Project removed from saved projects.",
     )
 
 

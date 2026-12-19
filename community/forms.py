@@ -3,7 +3,7 @@ from urllib.parse import urlsplit
 from django import forms
 from django.core.exceptions import ValidationError
 
-from community.models import Category, DeveloperProfile, ProjectPublication
+from community.models import Category, DeveloperProfile, ProjectPublication, Technology
 from community.services import get_or_create_technologies, parse_technology_names
 
 
@@ -170,3 +170,61 @@ class ProjectPublicationForm(forms.ModelForm):
         publication.technologies.set(
             get_or_create_technologies(self.cleaned_data["technology_names"])
         )
+
+
+class ProjectDirectoryForm(forms.Form):
+    q = forms.CharField(
+        required=False,
+        max_length=100,
+        label="Search projects",
+        strip=True,
+    )
+    category = forms.ChoiceField(required=False, label="Category")
+    technology = forms.ChoiceField(required=False, label="Technology")
+    status = forms.ChoiceField(required=False, label="Project status")
+    sort = forms.ChoiceField(required=False, label="Sort by", initial="recent")
+
+    def __init__(self, *args, include_popular=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        categories = (
+            Category.objects.filter(
+                is_active=True,
+                publications__publication_status=(
+                    ProjectPublication.PublicationStatus.PUBLISHED
+                ),
+                publications__project__owner__isnull=False,
+                publications__project__owner__community_profile__is_public=True,
+            )
+            .distinct()
+            .order_by("name")
+        )
+        technologies = (
+            Technology.objects.filter(
+                publications__publication_status=(
+                    ProjectPublication.PublicationStatus.PUBLISHED
+                ),
+                publications__project__owner__community_profile__is_public=True,
+                publications__project__owner__isnull=False,
+            )
+            .distinct()
+            .order_by("name")
+        )
+        self.fields["category"].choices = [
+            ("", "All categories"),
+            *((category.slug, category.name) for category in categories),
+        ]
+        self.fields["technology"].choices = [
+            ("", "All technologies"),
+            *((technology.slug, technology.name) for technology in technologies),
+        ]
+        self.fields["status"].choices = [
+            ("", "Any status"),
+            *ProjectPublication.ProjectStatus.choices,
+        ]
+        sort_choices = [
+            ("recent", "Recently published"),
+            ("updated", "Recently updated"),
+        ]
+        if include_popular:
+            sort_choices.append(("popular", "Most supported"))
+        self.fields["sort"].choices = sort_choices

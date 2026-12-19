@@ -1,14 +1,24 @@
+from datetime import timedelta
 from io import BytesIO
 
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase
+from django.db import IntegrityError, transaction
+from django.test import Client, TestCase
 from django.urls import reverse
+from django.utils import timezone
 from PIL import Image
 
 from community.forms import DeveloperProfileForm
-from community.models import DeveloperProfile, ProjectPublication
+from community.models import (
+    Category,
+    DeveloperProfile,
+    ProjectBookmark,
+    ProjectLike,
+    ProjectPublication,
+    Technology,
+)
 from community.validators import validate_community_image
 from projects.models import Project
 
@@ -61,10 +71,11 @@ class DeveloperProfileTests(TestCase):
             404,
         )
 
-    def test_community_marketing_page_remains_available(self):
-        response = self.client.get("/community/")
+    def test_community_home_is_the_discovery_page(self):
+        response = self.client.get(reverse("community:home"))
 
         self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Good work deserves to be found.")
 
 
 class CommunityImageValidationTests(TestCase):
@@ -285,3 +296,462 @@ class PublicProfileDiscoveryTests(TestCase):
             ).status_code,
             404,
         )
+
+
+class CommunityDiscoveryTests(TestCase):
+    def setUp(self):
+        self.owner = self.make_public_user("discovery-maker")
+        self.other_owner = self.make_public_user("second-builder")
+        self.finance = Category.objects.create(name="Finance", slug="finance")
+        self.productivity = Category.objects.create(
+            name="Productivity",
+            slug="productivity",
+        )
+        self.python = Technology.objects.create(name="Python", slug="python")
+        self.django = Technology.objects.create(name="Django", slug="django")
+        self.rust = Technology.objects.create(name="Rust", slug="rust")
+        self.naira = self.make_publication(
+            owner=self.owner,
+            slug="naira-wrapped",
+            title="Naira Wrapped",
+            short_description="Understand your money.",
+            description="A finance dashboard for tracking Naira spending.",
+            category=self.finance,
+            technologies=[self.python],
+            status=ProjectPublication.ProjectStatus.LAUNCHED,
+            days_ago=3,
+        )
+        self.habit = self.make_publication(
+            owner=self.other_owner,
+            slug="habit-garden",
+            title="Habit Garden",
+            short_description="Grow better habits.",
+            description="A calm planner for daily routines.",
+            category=self.productivity,
+            technologies=[self.python, self.django],
+            status=ProjectPublication.ProjectStatus.BUILDING,
+            days_ago=2,
+        )
+        self.rust_project = self.make_publication(
+            owner=self.owner,
+            slug="rust-tools",
+            title="Rust Tools",
+            short_description="Small tools for Rust developers.",
+            description="Utilities for building reliable software.",
+            category=self.finance,
+            technologies=[self.rust],
+            status=ProjectPublication.ProjectStatus.ARCHIVED,
+            days_ago=1,
+        )
+        self.draft = self.make_publication(
+            owner=self.owner,
+            slug="private-finance-draft",
+            title="Private Finance Draft",
+            short_description="A not-yet-published finance project.",
+            category=self.finance,
+            technologies=[self.python],
+            publication_status=ProjectPublication.PublicationStatus.DRAFT,
+        )
+        self.unpublished = self.make_publication(
+            owner=self.owner,
+            slug="unpublished-finance",
+            title="Unpublished Finance",
+            short_description="A previously shared finance project.",
+            category=self.finance,
+            technologies=[self.python],
+            publication_status=ProjectPublication.PublicationStatus.UNPUBLISHED,
+        )
+
+    def make_public_user(self, username):
+        user = User.objects.create_user(username=username, password="test-password")
+        profile = user.community_profile
+        profile.handle = username
+        profile.is_public = True
+        profile.save()
+        return user
+
+    def make_publication(
+        self,
+        owner,
+        slug,
+        title,
+        short_description,
+        description="",
+        category=None,
+        technologies=(),
+        status=ProjectPublication.ProjectStatus.BUILDING,
+        days_ago=0,
+        publication_status=ProjectPublication.PublicationStatus.PUBLISHED,
+    ):
+        project = Project.objects.create(
+            owner=owner,
+            name=title,
+            slug=f"studio-{slug}",
+        )
+        publication = ProjectPublication.objects.create(
+            project=project,
+            title=title,
+            slug=slug,
+            short_description=short_description,
+            description=description,
+            category=category,
+            project_status=status,
+            publication_status=publication_status,
+            published_at=(
+                timezone.now() - timedelta(days=days_ago)
+                if publication_status == ProjectPublication.PublicationStatus.PUBLISHED
+                else None
+            ),
+        )
+        publication.technologies.set(technologies)
+        return publication
+
+    def test_homepage_lists_real_published_projects_and_taxonomies(self):
+        response = self.client.get(reverse("community:home"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, self.naira.title)
+        self.assertContains(response, self.habit.title)
+        self.assertNotContains(response, self.draft.title)
+        self.assertNotContains(response, self.unpublished.title)
+        self.assertContains(response, "Finance")
+        self.assertContains(response, "Python")
+        self.assertNotContains(response, "Featured projects")
+        self.assertNotContains(response, "Popular projects")
+
+    def test_anonymous_project_directory_shows_only_public_publications(self):
+        response = self.client.get(reverse("community:projects"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, self.naira.title)
+        self.assertContains(response, self.habit.title)
+        self.assertContains(response, self.rust_project.title)
+        self.assertNotContains(response, self.draft.title)
+        self.assertNotContains(response, self.unpublished.title)
+
+    def test_search_is_case_insensitive_across_project_and_taxonomy_fields(self):
+        for term in ("NAIRA", "tracking Naira", "Python", "Finance", "discovery-maker"):
+            with self.subTest(term=term):
+                response = self.client.get(
+                    reverse("community:projects"),
+                    {"q": term},
+                )
+                self.assertEqual(response.status_code, 200)
+                self.assertContains(response, self.naira.title)
+                self.assertNotContains(response, self.draft.title)
+
+    def test_search_and_category_technology_and_status_filters_combine(self):
+        response = self.client.get(
+            reverse("community:projects"),
+            {
+                "q": "finance",
+                "category": "finance",
+                "technology": "python",
+                "status": ProjectPublication.ProjectStatus.LAUNCHED,
+            },
+        )
+
+        self.assertContains(response, self.naira.title)
+        self.assertNotContains(response, self.habit.title)
+        self.assertNotContains(response, self.rust_project.title)
+
+    def test_category_technology_and_status_filters(self):
+        url = reverse("community:projects")
+        with self.subTest(filter="category"):
+            response = self.client.get(url, {"category": "productivity"})
+            self.assertContains(response, self.habit.title)
+            self.assertNotContains(response, self.naira.title)
+        with self.subTest(filter="technology"):
+            response = self.client.get(url, {"technology": "django"})
+            self.assertContains(response, self.habit.title)
+            self.assertNotContains(response, self.naira.title)
+        with self.subTest(filter="status"):
+            response = self.client.get(
+                url,
+                {"status": ProjectPublication.ProjectStatus.ARCHIVED},
+            )
+            self.assertContains(response, self.rust_project.title)
+            self.assertNotContains(response, self.naira.title)
+
+    def test_invalid_filter_values_are_rejected_and_reported(self):
+        response = self.client.get(
+            reverse("community:projects"),
+            {"category": "hidden-private-category", "q": "x" * 101},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Check your search and filters")
+        self.assertNotContains(response, self.draft.title)
+
+    def test_no_results_state_and_clear_link_are_rendered(self):
+        response = self.client.get(
+            reverse("community:projects"),
+            {"q": "nothing-matches-this-query"},
+        )
+
+        self.assertContains(response, "No projects match those filters")
+        self.assertContains(response, reverse("community:projects"))
+
+    def test_sorting_recent_updated_and_supported(self):
+        url = reverse("community:projects")
+        recent = self.client.get(url).content.decode()
+        self.assertLess(recent.index(self.rust_project.title), recent.index(self.habit.title))
+
+        ProjectPublication.objects.filter(pk=self.naira.pk).update(
+            updated_at=timezone.now() + timedelta(days=1)
+        )
+        updated = self.client.get(url, {"sort": "updated"}).content.decode()
+        self.assertLess(updated.index(self.naira.title), updated.index(self.rust_project.title))
+
+        supporter = User.objects.create_user("supporter", password="test-password")
+        ProjectLike.objects.create(user=supporter, publication=self.habit)
+        popular = self.client.get(url, {"sort": "popular"}).content.decode()
+        self.assertLess(popular.index(self.habit.title), popular.index(self.naira.title))
+
+    def test_pagination_preserves_active_filters(self):
+        for index in range(13):
+            self.make_publication(
+                owner=self.owner,
+                slug=f"extra-project-{index}",
+                title=f"Extra Project {index}",
+                short_description="A paginated project.",
+                category=self.finance,
+                technologies=[self.python],
+            )
+
+        response = self.client.get(
+            reverse("community:projects"),
+            {"category": "finance", "technology": "python", "page": 1},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Page 1 of 2")
+        self.assertContains(
+            response,
+            "?category=finance&amp;technology=python&amp;page=2",
+        )
+
+    def test_project_detail_shows_public_data_and_related_projects(self):
+        response = self.client.get(
+            reverse("community:project_detail", args=[self.naira.slug])
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, self.naira.description)
+        self.assertContains(response, "Published")
+        self.assertContains(response, self.rust_project.title)
+        self.assertNotContains(response, self.draft.title)
+
+    def test_public_profile_only_lists_its_published_projects(self):
+        response = self.client.get(
+            reverse(
+                "community:developer_detail",
+                args=[self.owner.community_profile.handle],
+            )
+        )
+
+        self.assertContains(response, self.naira.title)
+        self.assertContains(response, self.rust_project.title)
+        self.assertNotContains(response, self.draft.title)
+        self.assertNotContains(response, self.unpublished.title)
+
+    def test_authenticated_directory_reflects_current_engagement(self):
+        supporter = User.objects.create_user("signed-in-reader", password="test-password")
+        ProjectLike.objects.create(user=supporter, publication=self.naira)
+        ProjectBookmark.objects.create(user=supporter, publication=self.naira)
+        self.client.force_login(supporter)
+
+        response = self.client.get(reverse("community:projects"))
+
+        self.assertContains(response, "aria-pressed=\"true\"")
+        self.assertContains(response, "1 support")
+
+
+class CommunityEngagementTests(TestCase):
+    def setUp(self):
+        self.owner = User.objects.create_user("project-owner", password="test-password")
+        self.owner.community_profile.handle = "project-owner"
+        self.owner.community_profile.is_public = True
+        self.owner.community_profile.save()
+        self.project = Project.objects.create(
+            owner=self.owner,
+            name="Supportable Project",
+            slug="supportable-project",
+        )
+        self.publication = ProjectPublication.objects.create(
+            project=self.project,
+            title="Supportable Project",
+            slug="supportable-project-page",
+            short_description="A project for interaction tests.",
+            publication_status=ProjectPublication.PublicationStatus.PUBLISHED,
+            published_at=timezone.now(),
+        )
+        self.user = User.objects.create_user("community-member", password="test-password")
+        self.like_url = reverse(
+            "community:project_like",
+            args=[self.publication.slug],
+        )
+        self.bookmark_url = reverse(
+            "community:project_bookmark",
+            args=[self.publication.slug],
+        )
+
+    def post_json(self, url, action):
+        return self.client.post(
+            url,
+            {"action": action},
+            HTTP_ACCEPT="application/json",
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+
+    def test_like_and_unlike_are_idempotent_and_counts_remain_correct(self):
+        self.client.force_login(self.user)
+
+        first = self.post_json(self.like_url, "like")
+        repeated = self.post_json(self.like_url, "like")
+
+        self.assertEqual(first.status_code, 200)
+        self.assertEqual(first.json(), {
+            "active": True,
+            "count": 1,
+            "message": "Support added.",
+        })
+        self.assertEqual(repeated.json()["count"], 1)
+        self.assertEqual(ProjectLike.objects.count(), 1)
+
+        removed = self.post_json(self.like_url, "unlike")
+        repeated_remove = self.post_json(self.like_url, "unlike")
+
+        self.assertEqual(removed.json()["active"], False)
+        self.assertEqual(repeated_remove.json()["count"], 0)
+        self.assertFalse(ProjectLike.objects.exists())
+
+    def test_anonymous_like_is_rejected_with_login_prompt(self):
+        response = self.post_json(self.like_url, "like")
+
+        self.assertEqual(response.status_code, 401)
+        self.assertIn("login_url", response.json())
+        self.assertFalse(ProjectLike.objects.exists())
+
+    def test_users_cannot_support_their_own_project(self):
+        self.client.force_login(self.owner)
+
+        response = self.post_json(self.like_url, "like")
+
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.json()["error"], "You cannot support your own project.")
+        self.assertFalse(ProjectLike.objects.exists())
+
+    def test_unpublished_projects_cannot_be_liked_or_bookmarked(self):
+        draft_project = Project.objects.create(
+            owner=self.owner,
+            name="Draft",
+            slug="interaction-draft",
+        )
+        draft = ProjectPublication.objects.create(
+            project=draft_project,
+            title="Draft",
+            slug="interaction-draft-page",
+            short_description="Private draft.",
+        )
+        self.client.force_login(self.user)
+
+        like_response = self.post_json(
+            reverse("community:project_like", args=[draft.slug]),
+            "like",
+        )
+        bookmark_response = self.post_json(
+            reverse("community:project_bookmark", args=[draft.slug]),
+            "bookmark",
+        )
+
+        self.assertEqual(like_response.status_code, 404)
+        self.assertEqual(bookmark_response.status_code, 404)
+        with self.assertRaises(ValidationError):
+            ProjectLike.objects.create(user=self.user, publication=draft)
+        with self.assertRaises(ValidationError):
+            ProjectBookmark.objects.create(user=self.user, publication=draft)
+
+    def test_bookmark_and_remove_are_idempotent(self):
+        self.client.force_login(self.user)
+
+        first = self.post_json(self.bookmark_url, "bookmark")
+        repeated = self.post_json(self.bookmark_url, "bookmark")
+
+        self.assertEqual(first.status_code, 200)
+        self.assertEqual(first.json()["active"], True)
+        self.assertEqual(ProjectBookmark.objects.count(), 1)
+        self.assertEqual(repeated.json()["active"], True)
+        self.assertEqual(ProjectBookmark.objects.count(), 1)
+
+        removed = self.post_json(self.bookmark_url, "unbookmark")
+        repeated_remove = self.post_json(self.bookmark_url, "unbookmark")
+
+        self.assertEqual(removed.json()["active"], False)
+        self.assertEqual(repeated_remove.json()["active"], False)
+        self.assertFalse(ProjectBookmark.objects.exists())
+
+    def test_bookmark_records_are_unique_at_database_level(self):
+        with self.assertRaises(IntegrityError):
+            with transaction.atomic():
+                ProjectBookmark.objects.bulk_create(
+                    [
+                        ProjectBookmark(user=self.user, publication=self.publication),
+                        ProjectBookmark(user=self.user, publication=self.publication),
+                    ]
+                )
+
+    def test_like_records_are_unique_at_database_level(self):
+        with self.assertRaises(IntegrityError):
+            with transaction.atomic():
+                ProjectLike.objects.bulk_create(
+                    [
+                        ProjectLike(user=self.user, publication=self.publication),
+                        ProjectLike(user=self.user, publication=self.publication),
+                    ]
+                )
+
+    def test_saved_projects_are_private_and_login_protected(self):
+        self.client.force_login(self.user)
+        self.post_json(self.bookmark_url, "bookmark")
+
+        response = self.client.get(reverse("community:bookmarks"))
+
+        self.assertContains(response, self.publication.title)
+        self.assertContains(response, "visible only to you")
+
+        other_user = User.objects.create_user("other-member", password="test-password")
+        self.client.force_login(other_user)
+        other_response = self.client.get(reverse("community:bookmarks"))
+        self.assertContains(other_response, "No saved projects yet")
+        self.assertNotContains(other_response, self.publication.title)
+
+    def test_anonymous_saved_projects_redirect_through_login(self):
+        response = self.client.get(reverse("community:bookmarks"))
+
+        self.assertRedirects(
+            response,
+            f"{reverse('accounts:login')}?next={reverse('community:bookmarks')}",
+        )
+
+    def test_csrf_is_required_for_state_changes(self):
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.user)
+        detail = client.get(
+            reverse("community:project_detail", args=[self.publication.slug])
+        )
+        csrf_token = detail.cookies["csrftoken"].value
+
+        rejected = client.post(
+            self.like_url,
+            {"action": "like"},
+            HTTP_ACCEPT="application/json",
+        )
+        accepted = client.post(
+            self.like_url,
+            {"action": "like", "csrfmiddlewaretoken": csrf_token},
+            HTTP_ACCEPT="application/json",
+        )
+
+        self.assertEqual(rejected.status_code, 403)
+        self.assertEqual(accepted.status_code, 200)

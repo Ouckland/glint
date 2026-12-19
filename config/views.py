@@ -31,10 +31,10 @@ MARKETING_PAGE_METADATA = {
         ),
     },
     "community": {
-        "title": "Glint Community — Coming later",
+        "title": "Glint Community — Discover and support developer projects",
         "description": (
-            "Glint Community is an upcoming developer community for "
-            "showcasing projects and discovering interesting work."
+            "Discover projects shared by developers, explore by category or "
+            "technology, and save work you want to revisit."
         ),
     },
 }

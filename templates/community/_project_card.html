@@ -1,0 +1,33 @@
+<article class="community-project-card" data-project-card>
+  <a class="community-project-card-main" href="{% url 'community:project_detail' publication.slug %}">
+    {% if publication.cover_image %}
+    <img class="community-project-cover" src="{{ publication.cover_image.url }}" alt="">
+    {% else %}
+    <div class="community-project-cover community-cover-fallback" aria-hidden="true"><span>{{ publication.title|first|upper }}</span></div>
+    {% endif %}
+    <span class="community-project-copy">
+      <span class="community-project-card-kicker">
+        {% if publication.category %}<span class="community-project-category">{{ publication.category.name }}</span>{% endif %}
+        <span class="community-status">{{ publication.project_status|title }}</span>
+      </span>
+      <strong>{{ publication.title }}</strong>
+      <span>{{ publication.short_description }}</span>
+      {% if publication.technologies.all %}
+      <span class="community-project-card-tags" aria-label="Technologies">
+        {% for technology in publication.technologies.all %}<span>{{ technology.name }}</span>{% endfor %}
+      </span>
+      {% endif %}
+    </span>
+  </a>
+  <div class="community-project-card-bottom">
+    <a class="community-card-author" href="{% url 'community:developer_detail' publication.project.owner.community_profile.handle %}">
+      {% if publication.project.owner.community_profile.avatar %}
+      <img class="community-avatar community-avatar-small" src="{{ publication.project.owner.community_profile.avatar.url }}" alt="">
+      {% else %}
+      <span class="community-avatar community-avatar-small community-avatar-fallback" aria-hidden="true">{{ publication.project.owner.community_profile.display_name|default:publication.project.owner.username|first|upper }}</span>
+      {% endif %}
+      <span>{{ publication.project.owner.community_profile.display_name|default:publication.project.owner.community_profile.handle }}</span>
+    </a>
+    {% include "community/_engagement_controls.html" %}
+  </div>
+</article>

@@ -64,7 +64,7 @@ class StaticHeaderTests(SimpleTestCase):
         self.assertNotIn("Access-Control-Allow-Origin", headers)
 
 
-class MarketingPageTests(SimpleTestCase):
+class MarketingPageTests(TestCase):
     def test_marketing_pages_render(self):
         for url in ("/", "/widget/", "/studio/", "/community/"):
             with self.subTest(url=url):
@@ -165,12 +165,6 @@ class MarketingPageTests(SimpleTestCase):
                 "Glint Studio — Project and widget workspace",
                 "A private workspace for managing projects, widgets and engagement analytics.",
                 "https://useglint.onrender.com/studio/",
-            ),
-            (
-                "/community/",
-                "Glint Community — Coming later",
-                "Glint Community is an upcoming developer community for showcasing projects and discovering interesting work.",
-                "https://useglint.onrender.com/community/",
             ),
         )
         for url, title, description, canonical_url in pages:

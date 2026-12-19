@@ -1,0 +1,35 @@
+{% extends "community/base.html" %}
+{% block title %}Saved projects — Glint Community{% endblock %}
+{% block content %}
+<section class="community-heading">
+  <p class="section-code">YOUR COMMUNITY / SAVED</p>
+  <h1>Projects for later.</h1>
+  <p>Your saved projects are private and visible only to you.</p>
+</section>
+
+{% if page.object_list %}
+<div class="community-project-grid">
+  {% for publication in page.object_list %}
+  {% include "community/_project_card.html" with remove_bookmark_after=True %}
+  {% endfor %}
+</div>
+{% else %}
+<section class="community-empty">
+  <h2>No saved projects yet</h2>
+  <p>Save a project to keep it close for later.</p>
+  <a class="button button-primary" href="{% url 'community:projects' %}">Explore projects</a>
+</section>
+{% endif %}
+
+{% if page.has_other_pages %}
+<nav class="community-pagination" aria-label="Saved project pages">
+  {% if page.has_previous %}
+  <a class="button button-secondary" href="?{% if query_params %}{{ query_params }}&amp;{% endif %}page={{ page.previous_page_number }}">Previous</a>
+  {% endif %}
+  <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}
+  <a class="button button-secondary" href="?{% if query_params %}{{ query_params }}&amp;{% endif %}page={{ page.next_page_number }}">Next</a>
+  {% endif %}
+</nav>
+{% endif %}
+{% endblock %}
