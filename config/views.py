@@ -1,9 +1,43 @@
+from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404
 from django.shortcuts import render
+from django.urls import reverse
 
 from projects.models import Project
 from widgets.models import WidgetConfig, WidgetEvent
+
+
+MARKETING_PAGE_METADATA = {
+    "home": {
+        "title": "Glint — Give your work its moment",
+        "description": (
+            "Glint helps developers make useful projects easier to see, "
+            "support and understand."
+        ),
+    },
+    "widget": {
+        "title": "Glint Widget — Project support for any website",
+        "description": (
+            "A lightweight, framework-independent widget for bringing "
+            "repository support into the page visitors already use."
+        ),
+    },
+    "studio": {
+        "title": "Glint Studio — Project and widget workspace",
+        "description": (
+            "A private workspace for managing projects, widgets and "
+            "engagement analytics."
+        ),
+    },
+    "community": {
+        "title": "Glint Community — Coming later",
+        "description": (
+            "Glint Community is an upcoming developer community for "
+            "showcasing projects and discovering interesting work."
+        ),
+    },
+}
 
 
 def marketing_page(request, page):
@@ -13,11 +47,20 @@ def marketing_page(request, page):
         "studio": "studio",
         "community": "community",
     }.get(page)
+    site_url = settings.SITE_URL.rstrip("/") or request.build_absolute_uri(
+        "/"
+    ).rstrip("/")
+    page_metadata = {
+        **MARKETING_PAGE_METADATA[page],
+        "canonical_url": f"{site_url}{reverse(page)}",
+    }
     return render(
         request,
         f"marketing/{page}.html",
         {
             "active_nav": active,
+            "page_metadata": page_metadata,
+            "site_url": site_url,
         },
     )
 

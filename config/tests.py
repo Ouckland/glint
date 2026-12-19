@@ -1,9 +1,8 @@
 import json
 
-from django.test import SimpleTestCase
 from django.urls import reverse
 from django.contrib.auth.models import User
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.utils import timezone
 from datetime import timedelta
 from config.static_headers import add_widget_cors_headers
@@ -71,6 +70,127 @@ class MarketingPageTests(SimpleTestCase):
             with self.subTest(url=url):
                 response = self.client.get(url)
                 self.assertEqual(response.status_code, 200)
+
+    @override_settings(SITE_URL="https://useglint.onrender.com/")
+    def test_home_includes_complete_server_rendered_social_metadata(self):
+        response = self.client.get("/")
+        home_description = (
+            "Glint helps developers make useful projects easier to see, "
+            "support and understand."
+        )
+        social_image_url = (
+            "https://useglint.onrender.com/static/glint/social-preview.png"
+        )
+
+        self.assertContains(
+            response,
+            '<link rel="canonical" href="https://useglint.onrender.com/">',
+            html=False,
+        )
+        self.assertContains(
+            response,
+            '<meta property="og:type" content="website">',
+            html=False,
+        )
+        self.assertContains(
+            response,
+            '<meta property="og:title" content="Glint — Give your work its moment">',
+            html=False,
+        )
+        self.assertContains(
+            response,
+            f'<meta property="og:description" content="{home_description}">',
+            html=False,
+        )
+        self.assertContains(
+            response,
+            '<meta property="og:url" content="https://useglint.onrender.com/">',
+            html=False,
+        )
+        self.assertContains(
+            response,
+            f'<meta property="og:image" content="{social_image_url}">',
+            html=False,
+        )
+        self.assertContains(
+            response,
+            '<meta property="og:image:width" content="1200">',
+            html=False,
+        )
+        self.assertContains(
+            response,
+            '<meta property="og:image:height" content="630">',
+            html=False,
+        )
+        self.assertContains(
+            response,
+            '<meta property="og:site_name" content="Glint">',
+            html=False,
+        )
+        self.assertContains(
+            response,
+            '<meta name="twitter:card" content="summary_large_image">',
+            html=False,
+        )
+        self.assertContains(
+            response,
+            '<meta name="twitter:title" content="Glint — Give your work its moment">',
+            html=False,
+        )
+        self.assertContains(
+            response,
+            f'<meta name="twitter:description" content="{home_description}">',
+            html=False,
+        )
+        self.assertContains(
+            response,
+            f'<meta name="twitter:image" content="{social_image_url}">',
+            html=False,
+        )
+
+    @override_settings(SITE_URL="https://useglint.onrender.com")
+    def test_marketing_metadata_is_page_specific(self):
+        pages = (
+            (
+                "/widget/",
+                "Glint Widget — Project support for any website",
+                (
+                    "A lightweight, framework-independent widget for bringing "
+                    "repository support into the page visitors already use."
+                ),
+                "https://useglint.onrender.com/widget/",
+            ),
+            (
+                "/studio/",
+                "Glint Studio — Project and widget workspace",
+                "A private workspace for managing projects, widgets and engagement analytics.",
+                "https://useglint.onrender.com/studio/",
+            ),
+            (
+                "/community/",
+                "Glint Community — Coming later",
+                "Glint Community is an upcoming developer community for showcasing projects and discovering interesting work.",
+                "https://useglint.onrender.com/community/",
+            ),
+        )
+        for url, title, description, canonical_url in pages:
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertContains(
+                    response,
+                    f'<meta property="og:title" content="{title}">',
+                    html=False,
+                )
+                self.assertContains(
+                    response,
+                    f'<meta name="description" content="{description}">',
+                    html=False,
+                )
+                self.assertContains(
+                    response,
+                    f'<link rel="canonical" href="{canonical_url}">',
+                    html=False,
+                )
 
     def test_home_contains_primary_navigation(self):
         response = self.client.get("/")
@@ -166,6 +286,8 @@ class StudioOverviewTests(TestCase):
         self.assertEqual(response.context["impression_count"], 1)
         self.assertEqual(response.context["click_count"], 1)
         self.assertEqual(list(response.context["recent_projects"]), [self.project])
+        self.assertNotContains(response, 'property="og:title"', html=False)
+        self.assertNotContains(response, 'name="twitter:card"', html=False)
 
     def test_ownerless_and_other_user_data_are_excluded(self):
         self.client.force_login(self.owner)
