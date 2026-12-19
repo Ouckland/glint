@@ -4,9 +4,13 @@
     try {
       localStorage.setItem("glint-theme", theme);
     } catch (error) {}
+    var community = document.body.classList.contains("community-app");
+    var themeColor = community
+      ? theme === "dark" ? "#171719" : "#F7F6F2"
+      : theme === "dark" ? "#101319" : "#f4f6f8";
     document.querySelector('meta[name="theme-color"]')?.setAttribute(
       "content",
-      theme === "dark" ? "#101319" : "#f4f6f8"
+      themeColor
     );
   }
 

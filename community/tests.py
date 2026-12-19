@@ -75,7 +75,7 @@ class DeveloperProfileTests(TestCase):
         response = self.client.get(reverse("community:home"))
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Good work deserves to be found.")
+        self.assertContains(response, "Discover what's being built.")
 
 
 class CommunityImageValidationTests(TestCase):
@@ -271,6 +271,7 @@ class PublicProfileDiscoveryTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "public-maker")
         self.assertContains(response, "1 published project")
+        self.assertContains(response, "Published Project")
 
         private_user = User.objects.create_user(
             "private-maker",

@@ -1,54 +1,108 @@
 {% extends "community/base.html" %}
 {% block title %}{{ publication.title }} — Glint Community{% endblock %}
+{% block discovery_rail %}
+<section class="community-rail-section community-project-facts">
+  <div class="community-rail-heading"><h2>Project details</h2>{% include "community/_icon.html" with name="layers" %}</div>
+  {% if publication.category %}<p><span>Category</span><strong>{{ publication.category.name }}</strong></p>{% endif %}
+  <p>
+    <span>Status</span>
+    <strong>
+      {% if publication.project_status == "building" %}In progress
+      {% elif publication.project_status == "launched" %}Launched
+      {% else %}Archived{% endif %}
+    </strong>
+  </p>
+  <p><span>Published</span><strong>{{ publication.published_at|date:"M j, Y" }}</strong></p>
+  {% if publication.technologies.all %}
+  <div class="community-project-fact-tags">
+    {% for technology in publication.technologies.all %}<span>{{ technology.name }}</span>{% endfor %}
+  </div>
+  {% endif %}
+</section>
+<section class="community-rail-note">
+  <span class="community-rail-kicker">Keep exploring</span>
+  <p>Find more public projects from independent builders.</p>
+  <a href="{% url 'community:projects' %}">Browse projects {% include "community/_icon.html" with name="arrow-right" %}</a>
+</section>
+{% endblock %}
 {% block content %}
 {% if preview %}
 <div class="community-preview-banner">
-  <span><strong>Private preview</strong> — only you can see this draft.</span>
-  <a class="button button-small button-secondary" href="{% url 'community_studio:manage_project' publication.project_id %}">Back to Studio</a>
+  <span><strong>Private preview.</strong> Only you can see this draft.</span>
+  <a class="button button-small button-secondary" href="{% url 'community_studio:manage_project' publication.project_id %}">
+    {% include "community/_icon.html" with name="arrow-left" %} Back to Studio
+  </a>
 </div>
 {% endif %}
-<article class="community-project-page">
+<article class="community-project-detail">
   {% if publication.cover_image %}
-  <img class="community-project-hero-image" src="{{ publication.cover_image.url }}" alt="">
+  <img class="community-project-hero-image" src="{{ publication.cover_image.url }}" alt="{{ publication.title }} project cover">
   {% else %}
-  <div class="community-project-hero-image community-cover-fallback" aria-hidden="true"><span>{{ publication.title|first|upper }}</span></div>
+  <div class="community-project-hero-fallback community-cover-fallback" aria-hidden="true"><span>{{ publication.title|first|upper }}</span></div>
   {% endif %}
-  <div class="community-project-page-content">
-    <div class="community-project-page-heading">
+  <div class="community-project-detail-content">
+    <div class="community-project-detail-head">
       <div>
-        {% if publication.category %}<p class="community-project-category">{{ publication.category.name }}</p>{% endif %}
+        <p class="community-project-eyebrow">
+          {% if publication.category %}{{ publication.category.name }}{% else %}Independent project{% endif %}
+        </p>
         <h1>{{ publication.title }}</h1>
         <p class="community-project-short">{{ publication.short_description }}</p>
       </div>
-      <span class="community-status">{{ publication.project_status|title }}</span>
+      <span class="community-status-chip">
+        {% if publication.project_status == "building" %}
+        {% include "community/_icon.html" with name="hammer" %}
+        {% elif publication.project_status == "launched" %}
+        {% include "community/_icon.html" with name="rocket" %}
+        {% else %}
+        {% include "community/_icon.html" with name="archive" %}
+        {% endif %}
+        {{ publication.get_project_status_display }}
+      </span>
     </div>
-    <div class="community-author-row">
+
+    <div class="community-project-creator">
       {% if publication.project.owner.community_profile.avatar %}
-      <img class="community-avatar community-avatar-small" src="{{ publication.project.owner.community_profile.avatar.url }}" alt="">
+      <img class="community-avatar" src="{{ publication.project.owner.community_profile.avatar.url }}" alt="" loading="lazy" decoding="async">
       {% else %}
-      <span class="community-avatar community-avatar-small community-avatar-fallback" aria-hidden="true">{{ publication.project.owner.community_profile.display_name|default:publication.project.owner.username|first|upper }}</span>
+      <span class="community-avatar community-avatar-fallback" aria-hidden="true">{{ publication.project.owner.community_profile.display_name|default:publication.project.owner.community_profile.handle|first|upper }}</span>
       {% endif %}
-      {% if publication.project.owner.community_profile.is_public and publication.project.owner.community_profile.handle %}
-      <a href="{% url 'community:developer_detail' publication.project.owner.community_profile.handle %}">{{ publication.project.owner.community_profile.display_name|default:publication.project.owner.community_profile.handle }}</a>
-      {% else %}
-      <span>{{ publication.project.owner.community_profile.display_name|default:publication.project.owner.username }}</span>
+      <div class="community-project-creator-copy">
+        {% if publication.project.owner.community_profile.handle %}
+        <a href="{% url 'community:developer_detail' publication.project.owner.community_profile.handle %}">{{ publication.project.owner.community_profile.display_name|default:publication.project.owner.community_profile.handle }}</a>
+        {% else %}
+        <span>{{ publication.project.owner.community_profile.display_name|default:publication.project.owner.username }}</span>
+        {% endif %}
+        <small>Published {{ publication.published_at|date:"M j, Y" }}</small>
+      </div>
+    </div>
+
+    <div class="community-project-actions">
+      {% if publication.website_url %}
+      <a class="button button-primary" href="{{ publication.website_url }}" target="_blank" rel="noopener noreferrer">
+        {% include "community/_icon.html" with name="globe" %} Visit project {% include "community/_icon.html" with name="external-link" icon_class="community-icon-sm" %}
+      </a>
+      {% endif %}
+      {% if publication.project.repository_url %}
+      <a class="button button-secondary" href="{{ publication.project.repository_url }}" target="_blank" rel="noopener noreferrer">
+        {% include "community/_icon.html" with name="github" %} View repository {% include "community/_icon.html" with name="external-link" icon_class="community-icon-sm" %}
+      </a>
       {% endif %}
     </div>
-    <p class="community-published-date">Published {{ publication.published_at|date:"F j, Y" }}</p>
-    {% if publication.description %}<div class="community-project-description">{{ publication.description|linebreaks }}</div>{% endif %}
+
     {% if publication.technologies.all %}
-    <div class="community-tags" aria-label="Technologies">
+    <div class="community-tags" aria-label="Technologies used">
       {% for technology in publication.technologies.all %}<span>{{ technology.name }}</span>{% endfor %}
     </div>
     {% endif %}
-    <div class="community-project-actions">
-      {% if publication.website_url %}<a class="button button-primary" href="{{ publication.website_url }}" target="_blank" rel="noopener noreferrer">Visit project</a>{% endif %}
-      {% if publication.project.repository_url %}<a class="button button-secondary" href="{{ publication.project.repository_url }}" target="_blank" rel="noopener noreferrer">View on GitHub</a>{% endif %}
-    </div>
+
+    {% if publication.description %}
+    <div class="community-project-long-description">{{ publication.description|linebreaks }}</div>
+    {% endif %}
+
     {% if not preview %}
     {% include "community/_engagement_controls.html" %}
-    {% endif %}
-    {% if preview and publication.publication_status == "published" %}
+    {% elif publication.publication_status == "published" %}
     <p class="community-preview-note">This project is currently published and visible to everyone.</p>
     {% endif %}
   </div>
@@ -58,7 +112,7 @@
 <section class="community-section community-related-projects">
   <div class="community-section-heading">
     <div><p class="section-code">KEEP EXPLORING</p><h2>Related projects</h2></div>
-    <a href="{% url 'community:projects' %}">Browse all projects</a>
+    <a href="{% url 'community:projects' %}">Browse all {% include "community/_icon.html" with name="arrow-right" %}</a>
   </div>
   <div class="community-project-grid">
     {% for related in related_projects %}

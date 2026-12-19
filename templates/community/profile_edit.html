@@ -1,28 +1,70 @@
 {% extends "community/base.html" %}
-{% block title %}Your developer profile — Glint Community{% endblock %}
+{% block title %}Your Community profile — Glint{% endblock %}
 {% block content %}
-<section class="community-heading community-form-heading">
-  <p class="section-code">YOUR COMMUNITY PROFILE</p>
-  <h1>Make a little room for your work.</h1>
+<section class="community-page-heading community-form-heading">
+  <p class="section-code">YOUR CORNER OF COMMUNITY</p>
+  <h1>Introduce yourself.</h1>
   <p>Your profile is private until you choose to make it public. Published Community projects require a public profile.</p>
 </section>
+
 <form class="community-form" method="post" enctype="multipart/form-data">
   {% csrf_token %}
-  {% if form.non_field_errors %}<div class="community-form-errors">{{ form.non_field_errors }}</div>{% endif %}
-  {% for field in form %}
-  <div class="community-field{% if field.errors %} has-errors{% endif %}">
-    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-    {{ field }}
-    {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
-    {% for error in field.errors %}<span class="community-field-error">{{ error }}</span>{% endfor %}
-  </div>
-  {% endfor %}
+  {% if form.non_field_errors %}<div class="community-form-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+  <section class="community-form-card">
+    <h2>The basics</h2>
+    <p>Tell people who you are and what you’re making.</p>
+    {% for field in form %}
+      {% if field.name == "handle" or field.name == "display_name" or field.name == "bio" or field.name == "location" or field.name == "avatar" %}
+      <div class="community-field{% if field.errors %} has-errors{% endif %}">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+        {% for error in field.errors %}<span class="community-field-error">{{ error }}</span>{% endfor %}
+      </div>
+      {% endif %}
+    {% endfor %}
+  </section>
+  <section class="community-form-card">
+    <h2>Links and technologies</h2>
+    <p>Share links you want visitors to see on your public profile.</p>
+    {% for field in form %}
+      {% if field.name == "website_url" or field.name == "github_url" or field.name == "technology_names" %}
+      <div class="community-field{% if field.errors %} has-errors{% endif %}">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+        {% for error in field.errors %}<span class="community-field-error">{{ error }}</span>{% endfor %}
+      </div>
+      {% endif %}
+    {% endfor %}
+  </section>
+  <section class="community-form-card">
+    <h2>Visibility</h2>
+    <p>A private profile and unpublished projects are only visible to you.</p>
+    {% for field in form %}
+      {% if field.name == "is_public" %}
+      <div class="community-field{% if field.errors %} has-errors{% endif %}">
+        <div class="community-field-checkbox">
+          {{ field }}
+          <span>
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+          </span>
+        </div>
+        {% for error in field.errors %}<span class="community-field-error">{{ error }}</span>{% endfor %}
+      </div>
+      {% endif %}
+    {% endfor %}
+  </section>
   {% if profile.is_public and profile.handle %}
-  <p class="community-form-note">Your public profile: <a href="{% url 'community:developer_detail' profile.handle %}">{% url 'community:developer_detail' profile.handle %}</a></p>
+  <p class="community-form-note">Public profile: <a href="{% url 'community:developer_detail' profile.handle %}">{% url 'community:developer_detail' profile.handle %}</a></p>
   {% endif %}
   <div class="community-form-actions">
     <button class="button button-primary" type="submit">Save profile</button>
-    <a class="button button-secondary" href="{% url 'studio_app' %}">Back to Studio</a>
+    {% if profile.is_public and profile.handle %}
+    <a class="button button-secondary" href="{% url 'community:developer_detail' profile.handle %}">View your profile</a>
+    {% endif %}
+    <a class="button button-quiet" href="{% url 'studio_app' %}">Back to Studio</a>
   </div>
 </form>
 {% endblock %}

@@ -1,36 +1,69 @@
 {% extends "community/base.html" %}
-{% block title %}Developers — Glint Community{% endblock %}
+{% block title %}People — Glint Community{% endblock %}
 {% block content %}
-<section class="community-heading">
-  <p class="section-code">GLINT / COMMUNITY</p>
-  <h1>Meet the developers.</h1>
-  <p>Discover the people building and sharing projects with Glint.</p>
+<section class="community-directory-title">
+  <div class="community-page-heading">
+    <p class="section-code">GLINT / PEOPLE</p>
+    <h1>Meet the people behind the projects.</h1>
+    <p>Independent builders sharing what they make and what they care about.</p>
+  </div>
+  {% if request.user.is_authenticated %}
+  <a class="button button-primary" href="{% url 'community:profile_edit' %}">{% include "community/_icon.html" with name="user-round" %} Edit your profile</a>
+  {% else %}
+  <a class="button button-primary" href="{% url 'accounts:login' %}">{% include "community/_icon.html" with name="user-round" %} Join Community</a>
+  {% endif %}
 </section>
 
+<p class="community-people-note">{% include "community/_icon.html" with name="users" %} Public profiles are shared by their owners. No private account details are shown.</p>
+
 {% if page.object_list %}
-<section class="community-profile-grid" aria-label="Developers">
+<section class="community-profile-grid" aria-label="Public developer profiles">
   {% for profile in page.object_list %}
   <a class="community-profile-card" href="{% url 'community:developer_detail' profile.handle %}">
-    {% if profile.avatar %}
-    <img class="community-avatar" src="{{ profile.avatar.url }}" alt="">
-    {% else %}
-    <span class="community-avatar community-avatar-fallback" aria-hidden="true">{{ profile.display_name|default:profile.handle|first|upper }}</span>
-    {% endif %}
-    <span class="community-profile-card-copy">
-      <strong>{{ profile.display_name|default:profile.handle }}</strong>
-      <small>@{{ profile.handle }}</small>
-      {% if profile.bio %}<span>{{ profile.bio|truncatechars:130 }}</span>{% endif %}
-      <small>{{ profile.published_project_count }} published project{{ profile.published_project_count|pluralize }}</small>
+    <span class="community-profile-card-top">
+      {% if profile.avatar %}
+      <img class="community-avatar" src="{{ profile.avatar.url }}" alt="" loading="lazy" decoding="async">
+      {% else %}
+      <span class="community-avatar community-avatar-fallback" aria-hidden="true">{{ profile.display_name|default:profile.handle|first|upper }}</span>
+      {% endif %}
+      <span class="community-profile-card-title">
+        <strong>{{ profile.display_name|default:profile.handle }}</strong>
+        <small>@{{ profile.handle }}</small>
+      </span>
     </span>
+    {% if profile.bio %}<span class="community-profile-card-bio">{{ profile.bio }}</span>{% endif %}
+    {% if profile.technologies.all %}
+    <span class="community-profile-card-tags" aria-label="Technologies">
+      {% for technology in profile.technologies.all|slice:":4" %}<span>{{ technology.name }}</span>{% endfor %}
+    </span>
+    {% endif %}
+    {% if profile.user.community_public_projects %}
+    <span class="community-profile-projects" aria-label="Recent published projects">
+      {% for project in profile.user.community_public_projects|slice:":2" %}
+        {% with publication=project.community_publication %}
+        <span class="community-profile-project">
+          {% if publication.cover_image %}
+          <img src="{{ publication.cover_image.url }}" alt="" loading="lazy" decoding="async">
+          {% else %}
+          <span class="community-profile-project-fallback" aria-hidden="true">{{ publication.title|first|upper }}</span>
+          {% endif %}
+          <small>{{ publication.title }}</small>
+        </span>
+        {% endwith %}
+      {% endfor %}
+    </span>
+    {% endif %}
+    <span class="community-profile-card-count">{{ profile.published_project_count }} published project{{ profile.published_project_count|pluralize }}</span>
   </a>
   {% endfor %}
 </section>
 {% else %}
 <section class="community-empty">
-  <h2>Profiles are just getting started</h2>
-  <p>Public developer profiles will appear here when builders join Glint Community.</p>
+  <span class="community-empty-icon">{% include "community/_icon.html" with name="users" %}</span>
+  <h2>Every community starts with a few people.</h2>
+  <p>Public profiles will appear as developers choose to share their work.</p>
   {% if request.user.is_authenticated %}
-  <a class="button button-primary" href="{% url 'community:profile_edit' %}">Set up your profile</a>
+  <a class="button button-primary" href="{% url 'community:profile_edit' %}">{% include "community/_icon.html" with name="plus" %} Set up your profile</a>
   {% else %}
   <a class="button button-primary" href="{% url 'accounts:login' %}">Sign in to get started</a>
   {% endif %}
@@ -38,10 +71,14 @@
 {% endif %}
 
 {% if page.has_other_pages %}
-<nav class="community-pagination" aria-label="Pagination">
-  {% if page.has_previous %}<a class="button button-secondary" href="?page={{ page.previous_page_number }}">Previous</a>{% endif %}
+<nav class="community-pagination" aria-label="Developer pages">
+  {% if page.has_previous %}
+  <a class="button button-secondary" href="?page={{ page.previous_page_number }}">{% include "community/_icon.html" with name="arrow-left" %} Previous</a>
+  {% endif %}
   <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
-  {% if page.has_next %}<a class="button button-secondary" href="?page={{ page.next_page_number }}">Next</a>{% endif %}
+  {% if page.has_next %}
+  <a class="button button-secondary" href="?page={{ page.next_page_number }}">Next {% include "community/_icon.html" with name="arrow-right" %}</a>
+  {% endif %}
 </nav>
 {% endif %}
 {% endblock %}

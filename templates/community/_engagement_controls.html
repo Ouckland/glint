@@ -8,11 +8,12 @@
       <button
         class="community-engagement-button{% if publication.is_liked %} is-active{% endif %}"
         type="submit"
+        data-engagement-kind="like"
         aria-label="{% if publication.is_liked %}Remove support{% else %}Support this project{% endif %}; {{ publication.like_count|default:0 }} support{{ publication.like_count|default:0|pluralize }}"
         aria-pressed="{{ publication.is_liked|yesno:'true,false' }}"
         title="{% if publication.is_liked %}Remove your support{% else %}Support this project{% endif %}"
       >
-        <span data-icon="heart"></span>
+        {% include "community/_icon.html" with name="heart" %}
         <span data-engagement-label>{% if publication.is_liked %}Supported{% else %}Support{% endif %}</span>
         <span class="community-engagement-count" data-engagement-count>{{ publication.like_count|default:0 }}</span>
       </button>
@@ -32,28 +33,19 @@
         aria-pressed="{{ publication.is_bookmarked|yesno:'true,false' }}"
         title="{% if publication.is_bookmarked %}Remove from saved projects{% else %}Save project{% endif %}"
       >
-        <span data-icon="bookmark"></span>
+        {% include "community/_icon.html" with name="bookmark" %}
         <span data-engagement-label>{% if publication.is_bookmarked %}Saved{% else %}Save{% endif %}</span>
       </button>
     </form>
     {% endif %}
   {% else %}
-  <a
-    class="community-engagement-button community-engagement-login"
-    href="{% url 'accounts:login' %}?next={{ request.get_full_path|urlencode }}"
-    aria-label="Sign in to support this project. {{ publication.like_count|default:0 }} current supports."
-  >
-    <span data-icon="heart"></span>
+  <a class="community-engagement-button community-engagement-login" href="{% url 'accounts:login' %}?next={{ request.get_full_path|urlencode }}" aria-label="Sign in to support this project. {{ publication.like_count|default:0 }} current supports.">
+    {% include "community/_icon.html" with name="heart" %}
     <span>Support</span>
     <span class="community-engagement-count">{{ publication.like_count|default:0 }}</span>
   </a>
-  <a
-    class="community-engagement-button community-engagement-login"
-    href="{% url 'accounts:login' %}?next={{ request.get_full_path|urlencode }}"
-    aria-label="Sign in to save this project."
-    title="Sign in to save this project"
-  >
-    <span data-icon="bookmark"></span>
+  <a class="community-engagement-button community-engagement-login" href="{% url 'accounts:login' %}?next={{ request.get_full_path|urlencode }}" aria-label="Sign in to save this project." title="Sign in to save this project">
+    {% include "community/_icon.html" with name="bookmark" %}
     <span>Save</span>
   </a>
   {% endif %}

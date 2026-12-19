@@ -1,39 +1,42 @@
 {% extends "community/base.html" %}
 {% block title %}{{ profile.display_name|default:profile.handle }} — Glint Community{% endblock %}
 {% block content %}
-<section class="community-person">
-  <div class="community-person-top">
-    {% if profile.avatar %}
-    <img class="community-avatar community-avatar-large" src="{{ profile.avatar.url }}" alt="">
-    {% else %}
-    <span class="community-avatar community-avatar-large community-avatar-fallback" aria-hidden="true">{{ profile.display_name|default:profile.handle|first|upper }}</span>
-    {% endif %}
-    <div>
-      <p class="section-code">DEVELOPER PROFILE</p>
-      <h1>{{ profile.display_name|default:profile.handle }}</h1>
-      <p class="community-handle">@{{ profile.handle }}</p>
-    </div>
-    {% if request.user == profile.user %}
-    <a class="button button-secondary" href="{% url 'community:profile_edit' %}">Edit profile</a>
-    {% endif %}
+<section class="community-profile-hero">
+  {% if profile.avatar %}
+  <img class="community-avatar community-avatar-large" src="{{ profile.avatar.url }}" alt="{{ profile.display_name|default:profile.handle }} profile photo">
+  {% else %}
+  <span class="community-avatar community-avatar-large community-avatar-fallback" aria-hidden="true">{{ profile.display_name|default:profile.handle|first|upper }}</span>
+  {% endif %}
+  <div class="community-profile-identity">
+    <p class="community-profile-eyebrow">BUILDER / COMMUNITY MEMBER</p>
+    <h1>{{ profile.display_name|default:profile.handle }}</h1>
+    <p class="community-profile-handle">@{{ profile.handle }}</p>
   </div>
-  {% if profile.bio %}<p class="community-bio">{{ profile.bio }}</p>{% endif %}
-  {% if profile.location %}<p class="community-meta">{{ profile.location }}</p>{% endif %}
-  <div class="community-inline-links">
-    {% if profile.website_url %}<a href="{{ profile.website_url }}" target="_blank" rel="noopener noreferrer">Website</a>{% endif %}
-    {% if profile.github_url %}<a href="{{ profile.github_url }}" target="_blank" rel="noopener noreferrer">GitHub</a>{% endif %}
-  </div>
-  {% if profile.technologies.all %}
-  <div class="community-tags" aria-label="Skills and technologies">
-    {% for technology in profile.technologies.all %}<span>{{ technology.name }}</span>{% endfor %}
-  </div>
+  {% if request.user == profile.user %}
+  <a class="button button-secondary community-profile-edit" href="{% url 'community:profile_edit' %}">{% include "community/_icon.html" with name="user-round" %} Edit profile</a>
   {% endif %}
 </section>
 
-<section class="community-section">
+{% if profile.bio %}<p class="community-profile-bio">{{ profile.bio }}</p>{% endif %}
+<div class="community-profile-meta">
+  {% if profile.location %}<span>{{ profile.location }}</span>{% endif %}
+  {% if profile.website_url %}
+  <a class="community-inline-link" href="{{ profile.website_url }}" target="_blank" rel="noopener noreferrer">{% include "community/_icon.html" with name="globe" %} Website</a>
+  {% endif %}
+  {% if profile.github_url %}
+  <a class="community-inline-link" href="{{ profile.github_url }}" target="_blank" rel="noopener noreferrer">{% include "community/_icon.html" with name="github" %} GitHub</a>
+  {% endif %}
+</div>
+{% if profile.technologies.all %}
+<div class="community-tags" aria-label="Skills and technologies">
+  {% for technology in profile.technologies.all %}<span>{{ technology.name }}</span>{% endfor %}
+</div>
+{% endif %}
+
+<section class="community-section community-developer-projects">
   <div class="community-section-heading">
-    <div><p class="section-code">PROJECTS</p><h2>Shared work</h2></div>
-    <span>{{ projects|length }} project{{ projects|length|pluralize }}</span>
+    <div><p class="section-code">THE WORK</p><h2>Projects by {{ profile.display_name|default:profile.handle }}</h2></div>
+    <span>{{ projects|length }} shared project{{ projects|length|pluralize }}</span>
   </div>
   {% if projects %}
   <div class="community-project-grid">
@@ -42,10 +45,11 @@
     {% endfor %}
   </div>
   {% else %}
-  <div class="community-empty community-empty-compact">
-    <h3>No projects shared yet</h3>
-    <p>This developer has not published any projects to Community.</p>
-  </div>
+  <section class="community-empty">
+    <span class="community-empty-icon">{% include "community/_icon.html" with name="layers" %}</span>
+    <h2>No projects shared yet.</h2>
+    <p>This developer hasn’t published any projects to Community yet.</p>
+  </section>
   {% endif %}
 </section>
 {% endblock %}

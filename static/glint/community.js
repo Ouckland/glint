@@ -61,7 +61,7 @@
 
       try {
         var csrf = form.querySelector('input[name="csrfmiddlewaretoken"]');
-        var response = await fetch(form.action, {
+        var response = await fetch(form.getAttribute("action"), {
           method: "POST",
           body: new FormData(form),
           credentials: "same-origin",

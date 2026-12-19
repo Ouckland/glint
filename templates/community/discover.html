@@ -1,89 +1,75 @@
 {% extends "community/base.html" %}
-{% block title %}Discover projects — Glint Community{% endblock %}
+{% block title %}Explore — Glint Community{% endblock %}
 {% block content %}
 <section class="community-discovery-hero">
-  <div>
-    <p class="section-code">GLINT / COMMUNITY</p>
-    <h1>Good work deserves to be found.</h1>
-    <p>Explore useful projects from developers building and sharing their work.</p>
-    <div class="community-hero-actions">
-      <a class="button button-primary" href="{% url 'community:projects' %}">Explore projects</a>
-      {% if request.user.is_authenticated %}
-      <a class="button button-secondary" href="{% url 'projects:studio_projects' %}">Share a project</a>
-      {% else %}
-      <a class="button button-secondary" href="{% url 'accounts:login' %}?next={% url 'projects:studio_projects' %}">Share your work</a>
-      {% endif %}
-    </div>
+  <p class="section-code">GLINT / COMMUNITY</p>
+  <h1>Discover what's being built.</h1>
+  <p>Interesting projects, independent builders and ideas worth exploring.</p>
+  <form class="community-hero-search" method="get" action="{% url 'community:projects' %}">
+    {% include "community/_icon.html" with name="search" %}
+    <label class="sr-only" for="community-explore-search">Search projects and people</label>
+    <input id="community-explore-search" type="search" name="q" maxlength="100" placeholder="Search projects, people, or technologies">
+    <button type="submit">Search</button>
+  </form>
+  <div class="community-hero-actions">
+    {% if request.user.is_authenticated %}
+    <a class="button button-primary" href="{% url 'projects:studio_projects' %}">{% include "community/_icon.html" with name="plus" %} Submit a project</a>
+    {% else %}
+    <a class="button button-primary" href="{% url 'accounts:login' %}?next={% url 'projects:studio_projects' %}">{% include "community/_icon.html" with name="plus" %} Submit a project</a>
+    {% endif %}
+    <a class="button button-secondary" href="{% url 'community:developers' %}">{% include "community/_icon.html" with name="users" %} Meet the builders</a>
   </div>
 </section>
 
-{% if has_popular %}
-<section class="community-section">
-  <div class="community-section-heading">
-    <div><p class="section-code">COMMUNITY SUPPORTED</p><h2>Popular projects</h2></div>
-    <a href="{% url 'community:projects' %}?sort=popular">View supported projects</a>
-  </div>
-  <div class="community-project-grid">
-    {% for publication in popular_projects %}
-    {% include "community/_project_card.html" %}
-    {% endfor %}
-  </div>
-</section>
+{% if categories %}
+<nav class="community-category-strip" aria-label="Explore project categories">
+  <a class="community-category-chip" href="{% url 'community:projects' %}"{% if not request.GET.category %} aria-current="true"{% endif %}>All projects</a>
+  {% for category in categories %}
+  <a class="community-category-chip" href="{% url 'community:projects' %}?category={{ category.slug|urlencode }}">
+    {% include "community/_icon.html" with name="shapes" %}
+    <span>{{ category.name }}</span><small>{{ category.project_count }}</small>
+  </a>
+  {% endfor %}
+</nav>
 {% endif %}
 
-<section class="community-section">
+<section class="community-section" aria-labelledby="community-project-feed-heading">
   <div class="community-section-heading">
-    <div><p class="section-code">FRESHLY SHARED</p><h2>Recently published</h2></div>
-    <a href="{% url 'community:projects' %}?sort=recent">Browse all projects</a>
+    <div>
+      <p class="section-code">A SMALL WINDOW INTO WHAT'S OUT THERE</p>
+      <h2 id="community-project-feed-heading">
+        {% if active_feed == "popular" %}Community supported{% else %}Freshly shared{% endif %}
+      </h2>
+    </div>
+    <a href="{% url 'community:projects' %}">Explore all projects {% include "community/_icon.html" with name="arrow-right" %}</a>
   </div>
-  {% if recent_projects %}
+  <nav class="community-feed-tabs" aria-label="Project feed">
+    <a href="{% url 'community:home' %}"{% if active_feed == "recent" %} aria-current="page"{% endif %}>
+      {% include "community/_icon.html" with name="layers" %} Latest
+    </a>
+    {% if has_popular %}
+    <a href="{% url 'community:home' %}?sort=popular"{% if active_feed == "popular" %} aria-current="page"{% endif %}>
+      {% include "community/_icon.html" with name="heart" %} Popular
+    </a>
+    {% endif %}
+  </nav>
+  {% if feed_projects %}
   <div class="community-project-grid">
-    {% for publication in recent_projects %}
+    {% for publication in feed_projects %}
     {% include "community/_project_card.html" %}
     {% endfor %}
   </div>
   {% else %}
-  <div class="community-empty">
-    <h2>Projects are getting ready to shine</h2>
-    <p>Published projects will show up here when developers share their work.</p>
+  <section class="community-empty">
+    <span class="community-empty-icon">{% include "community/_icon.html" with name="layers" %}</span>
+    <h2>There’s room for the first project.</h2>
+    <p>Projects appear here when their creators choose to share them publicly.</p>
     {% if request.user.is_authenticated %}
-    <a class="button button-primary" href="{% url 'projects:studio_projects' %}">Choose a Studio project</a>
+    <a class="button button-primary" href="{% url 'projects:studio_projects' %}">{% include "community/_icon.html" with name="plus" %} Share your work</a>
     {% else %}
-    <a class="button button-primary" href="{% url 'accounts:login' %}?next={% url 'projects:studio_projects' %}">Sign in to share a project</a>
+    <a class="button button-primary" href="{% url 'accounts:login' %}?next={% url 'projects:studio_projects' %}">Sign in to share your work</a>
     {% endif %}
-  </div>
+  </section>
   {% endif %}
 </section>
-
-{% if categories %}
-<section class="community-section">
-  <div class="community-section-heading">
-    <div><p class="section-code">FIND YOUR INTEREST</p><h2>Explore by category</h2></div>
-    <a href="{% url 'community:projects' %}">All categories</a>
-  </div>
-  <div class="community-taxonomy-list">
-    {% for category in categories %}
-    <a class="community-taxonomy-link" href="{% url 'community:projects' %}?category={{ category.slug|urlencode }}">
-      <span>{{ category.name }}</span><small>{{ category.project_count }} project{{ category.project_count|pluralize }}</small>
-    </a>
-    {% endfor %}
-  </div>
-</section>
-{% endif %}
-
-{% if technologies %}
-<section class="community-section">
-  <div class="community-section-heading">
-    <div><p class="section-code">BUILT WITH</p><h2>Explore by technology</h2></div>
-    <a href="{% url 'community:projects' %}">All technologies</a>
-  </div>
-  <div class="community-taxonomy-list community-tech-list">
-    {% for technology in technologies %}
-    <a class="community-taxonomy-link" href="{% url 'community:projects' %}?technology={{ technology.slug|urlencode }}">
-      <span>{{ technology.name }}</span><small>{{ technology.project_count }} project{{ technology.project_count|pluralize }}</small>
-    </a>
-    {% endfor %}
-  </div>
-</section>
-{% endif %}
 {% endblock %}

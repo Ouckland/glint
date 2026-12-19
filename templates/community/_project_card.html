@@ -1,20 +1,35 @@
 <article class="community-project-card" data-project-card>
   <a class="community-project-card-main" href="{% url 'community:project_detail' publication.slug %}">
-    {% if publication.cover_image %}
-    <img class="community-project-cover" src="{{ publication.cover_image.url }}" alt="">
-    {% else %}
-    <div class="community-project-cover community-cover-fallback" aria-hidden="true"><span>{{ publication.title|first|upper }}</span></div>
-    {% endif %}
+    <span class="community-cover-wrap">
+      {% if publication.cover_image %}
+      <img class="community-project-cover" src="{{ publication.cover_image.url }}" alt="{{ publication.title }} project cover" loading="lazy" decoding="async">
+      {% else %}
+      <span class="community-project-cover community-cover-fallback" aria-hidden="true"><span>{{ publication.title|first|upper }}</span></span>
+      {% endif %}
+    </span>
     <span class="community-project-copy">
-      <span class="community-project-card-kicker">
-        {% if publication.category %}<span class="community-project-category">{{ publication.category.name }}</span>{% endif %}
-        <span class="community-status">{{ publication.project_status|title }}</span>
+      <span class="community-project-kicker">
+        {% if publication.category %}
+        <span class="community-project-category">{% include "community/_icon.html" with name="shapes" %} {{ publication.category.name }}</span>
+        {% else %}
+        <span class="community-project-category">Independent project</span>
+        {% endif %}
+        <span class="community-project-status">
+          {% if publication.project_status == "building" %}
+          {% include "community/_icon.html" with name="hammer" %}
+          {% elif publication.project_status == "launched" %}
+          {% include "community/_icon.html" with name="rocket" %}
+          {% else %}
+          {% include "community/_icon.html" with name="archive" %}
+          {% endif %}
+          {{ publication.get_project_status_display }}
+        </span>
       </span>
-      <strong>{{ publication.title }}</strong>
-      <span>{{ publication.short_description }}</span>
+      <strong class="community-project-title">{{ publication.title }}</strong>
+      <span class="community-project-description">{{ publication.short_description }}</span>
       {% if publication.technologies.all %}
-      <span class="community-project-card-tags" aria-label="Technologies">
-        {% for technology in publication.technologies.all %}<span>{{ technology.name }}</span>{% endfor %}
+      <span class="community-project-tags" aria-label="Technologies">
+        {% for technology in publication.technologies.all|slice:":3" %}<span>{{ technology.name }}</span>{% endfor %}
       </span>
       {% endif %}
     </span>
@@ -22,9 +37,9 @@
   <div class="community-project-card-bottom">
     <a class="community-card-author" href="{% url 'community:developer_detail' publication.project.owner.community_profile.handle %}">
       {% if publication.project.owner.community_profile.avatar %}
-      <img class="community-avatar community-avatar-small" src="{{ publication.project.owner.community_profile.avatar.url }}" alt="">
+      <img class="community-avatar" src="{{ publication.project.owner.community_profile.avatar.url }}" alt="" loading="lazy" decoding="async">
       {% else %}
-      <span class="community-avatar community-avatar-small community-avatar-fallback" aria-hidden="true">{{ publication.project.owner.community_profile.display_name|default:publication.project.owner.username|first|upper }}</span>
+      <span class="community-avatar community-avatar-fallback" aria-hidden="true">{{ publication.project.owner.community_profile.display_name|default:publication.project.owner.community_profile.handle|first|upper }}</span>
       {% endif %}
       <span>{{ publication.project.owner.community_profile.display_name|default:publication.project.owner.community_profile.handle }}</span>
     </a>

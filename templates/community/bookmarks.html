@@ -1,11 +1,12 @@
 {% extends "community/base.html" %}
 {% block title %}Saved projects — Glint Community{% endblock %}
 {% block content %}
-<section class="community-heading">
+<section class="community-page-heading">
   <p class="section-code">YOUR COMMUNITY / SAVED</p>
-  <h1>Projects for later.</h1>
+  <h1>A shelf for later.</h1>
   <p>Your saved projects are private and visible only to you.</p>
 </section>
+<p class="community-saved-count">{{ page.paginator.count }} saved project{{ page.paginator.count|pluralize }}</p>
 
 {% if page.object_list %}
 <div class="community-project-grid">
@@ -15,20 +16,21 @@
 </div>
 {% else %}
 <section class="community-empty">
-  <h2>No saved projects yet</h2>
-  <p>Save a project to keep it close for later.</p>
-  <a class="button button-primary" href="{% url 'community:projects' %}">Explore projects</a>
+  <span class="community-empty-icon">{% include "community/_icon.html" with name="bookmark" %}</span>
+  <h2>No saved projects yet.</h2>
+  <p>Save a project when something catches your eye. Your saved list stays private.</p>
+  <a class="button button-primary" href="{% url 'community:projects' %}">{% include "community/_icon.html" with name="compass" %} Explore projects</a>
 </section>
 {% endif %}
 
 {% if page.has_other_pages %}
 <nav class="community-pagination" aria-label="Saved project pages">
   {% if page.has_previous %}
-  <a class="button button-secondary" href="?{% if query_params %}{{ query_params }}&amp;{% endif %}page={{ page.previous_page_number }}">Previous</a>
+  <a class="button button-secondary" href="?{% if query_params %}{{ query_params }}&amp;{% endif %}page={{ page.previous_page_number }}">{% include "community/_icon.html" with name="arrow-left" %} Previous</a>
   {% endif %}
   <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
   {% if page.has_next %}
-  <a class="button button-secondary" href="?{% if query_params %}{{ query_params }}&amp;{% endif %}page={{ page.next_page_number }}">Next</a>
+  <a class="button button-secondary" href="?{% if query_params %}{{ query_params }}&amp;{% endif %}page={{ page.next_page_number }}">Next {% include "community/_icon.html" with name="arrow-right" %}</a>
   {% endif %}
 </nav>
 {% endif %}

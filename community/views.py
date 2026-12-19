@@ -11,6 +11,7 @@ from django.db.models import (
     Exists,
     Max,
     OuterRef,
+    Prefetch,
     Q,
     Value,
 )
@@ -126,19 +127,36 @@ def _has_public_likes():
     ).exists()
 
 
+def _query_without(querydict, *keys):
+    params = querydict.copy()
+    for key in keys:
+        params.pop(key, None)
+    return params.urlencode()
+
+
 def discovery_home(request):
     projects = _public_projects(request.user)
-    recent_projects = projects.order_by("-published_at", "-pk")[:9]
+    recent_projects = projects.order_by("-published_at", "-pk")[:10]
     has_popular = projects.filter(like_count__gt=0).exists()
     popular_projects = (
-        projects.filter(like_count__gt=0).order_by("-like_count", "-published_at")[:6]
+        projects.filter(like_count__gt=0)
+        .order_by("-like_count", "-published_at", "-pk")[:6]
         if has_popular
         else []
+    )
+    active_feed = (
+        "popular"
+        if request.GET.get("sort") == "popular" and has_popular
+        else "recent"
     )
     return render(
         request,
         "community/discover.html",
         {
+            "active_feed": active_feed,
+            "feed_projects": (
+                popular_projects if active_feed == "popular" else recent_projects
+            ),
             "recent_projects": recent_projects,
             "popular_projects": popular_projects,
             "categories": _public_categories()[:8],
@@ -199,14 +217,27 @@ def project_directory(request):
             "form": form,
             "page": page,
             "query_params": query_params.urlencode(),
+            "feed_query_params": _query_without(request.GET, "sort", "page"),
+            "clear_search_params": _query_without(request.GET, "q", "page"),
             "sort": sort,
+            "include_popular": include_popular,
         },
     )
 
 
 def developer_list(request):
+    public_projects = (
+        Project.objects.filter(
+            community_publication__publication_status=(
+                ProjectPublication.PublicationStatus.PUBLISHED
+            )
+        )
+        .select_related("community_publication")
+        .order_by("-community_publication__published_at", "-pk")
+    )
     profiles = (
         DeveloperProfile.objects.filter(is_public=True, handle__isnull=False)
+        .select_related("user")
         .annotate(
             published_project_count=Count(
                 "user__owned_projects__community_publication",
@@ -218,7 +249,14 @@ def developer_list(request):
                 distinct=True,
             )
         )
-        .prefetch_related("technologies")
+        .prefetch_related(
+            "technologies",
+            Prefetch(
+                "user__owned_projects",
+                queryset=public_projects,
+                to_attr="community_public_projects",
+            ),
+        )
         .order_by("handle")
     )
     page = Paginator(profiles, 24).get_page(request.GET.get("page"))

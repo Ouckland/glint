@@ -4,6 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F7F6F2">
   <title>{% block title %}Glint Community{% endblock %}</title>
   <script>
     (function(){try{var saved=localStorage.getItem("glint-theme");var theme=saved||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.dataset.theme=theme;}catch(e){document.documentElement.dataset.theme="light";}})();
@@ -16,48 +17,180 @@
   <link rel="stylesheet" href="{% static 'glint/site.css' %}">
   <link rel="stylesheet" href="{% static 'glint/community.css' %}">
   <script src="{% static 'glint/site.js' %}" defer></script>
-  <script src="{% static 'glint/icons.js' %}" defer></script>
   <script src="{% static 'glint/community.js' %}" defer></script>
 </head>
-<body>
-  <header class="community-header">
-    <a class="brand" href="{% url 'community:home' %}">
-      <img class="brand-mark" src="{% static 'glint/glint-mark.svg' %}" alt="" aria-hidden="true">
-      <span>Glint <span class="community-wordmark">Community</span></span>
-    </a>
-    <nav aria-label="Community navigation">
-      <a class="community-nav-discover" href="{% url 'community:home' %}">Discover</a>
-      <a href="{% url 'community:projects' %}">Projects</a>
-      <a class="community-nav-developers" href="{% url 'community:developers' %}">Developers</a>
-      {% if request.user.is_authenticated %}
-      <a class="community-nav-saved" href="{% url 'community:bookmarks' %}">Saved</a>
-      <a class="community-nav-profile" href="{% url 'community:profile_edit' %}">Your profile</a>
-      <a class="button button-small button-primary" href="{% url 'studio_app' %}">Studio</a>
-      {% else %}
-      <a class="button button-small button-primary" href="{% url 'accounts:login' %}">Sign in</a>
+<body class="community-app">
+  <a class="community-skip-link" href="#community-content">Skip to content</a>
+  <div class="community-shell">
+    <aside class="community-sidebar" aria-label="Community workspace">
+      <a class="community-brand" href="{% url 'community:home' %}">
+        <img src="{% static 'glint/glint-mark.svg' %}" alt="" aria-hidden="true">
+        <span><strong>Glint</strong><small>Community</small></span>
+      </a>
+
+      <nav class="community-primary-nav" aria-label="Primary">
+        <p class="community-nav-label">DISCOVER</p>
+        <a href="{% url 'community:home' %}"{% if request.resolver_match.url_name == "home" %} aria-current="page"{% endif %}>
+          {% include "community/_icon.html" with name="compass" %}<span>Explore</span>
+        </a>
+        <a href="{% url 'community:projects' %}"{% if request.resolver_match.url_name == "projects" or request.resolver_match.url_name == "project_detail" %} aria-current="page"{% endif %}>
+          {% include "community/_icon.html" with name="layers" %}<span>Projects</span>
+        </a>
+        <a href="{% url 'community:developers' %}"{% if request.resolver_match.url_name == "developers" or request.resolver_match.url_name == "developer_detail" %} aria-current="page"{% endif %}>
+          {% include "community/_icon.html" with name="users" %}<span>People</span>
+        </a>
+        {% if request.user.is_authenticated %}
+        <a href="{% url 'community:bookmarks' %}"{% if request.resolver_match.url_name == "bookmarks" %} aria-current="page"{% endif %}>
+          {% include "community/_icon.html" with name="bookmark" %}<span>Saved</span>
+        </a>
+        {% else %}
+        <a href="{% url 'accounts:login' %}?next={% url 'community:bookmarks' %}">
+          {% include "community/_icon.html" with name="bookmark" %}<span>Saved</span>
+        </a>
+        {% endif %}
+      </nav>
+
+      <div class="community-sidebar-actions">
+        {% if request.user.is_authenticated %}
+        <a class="community-submit-button" href="{% url 'projects:studio_projects' %}">
+          {% include "community/_icon.html" with name="plus" %}<span>Share a project</span>
+        </a>
+        <a class="community-sidebar-profile" href="{% url 'community:profile_edit' %}">
+          {% if request.user.community_profile.avatar %}
+          <img class="community-avatar" src="{{ request.user.community_profile.avatar.url }}" alt="">
+          {% else %}
+          <span class="community-avatar community-avatar-fallback" aria-hidden="true">{{ request.user.community_profile.display_name|default:request.user.username|first|upper }}</span>
+          {% endif %}
+          <span><strong>{{ request.user.community_profile.display_name|default:request.user.username }}</strong><small>Your profile</small></span>
+          {% include "community/_icon.html" with name="arrow-right" icon_class="community-profile-arrow" %}
+        </a>
+        {% else %}
+        <a class="community-submit-button" href="{% url 'accounts:login' %}?next={% url 'projects:studio_projects' %}">
+          {% include "community/_icon.html" with name="plus" %}<span>Share a project</span>
+        </a>
+        <a class="community-sidebar-profile" href="{% url 'accounts:login' %}">
+          {% include "community/_icon.html" with name="user-round" icon_class="community-avatar-icon" %}
+          <span><strong>Welcome to Glint</strong><small>Sign in to join in</small></span>
+          {% include "community/_icon.html" with name="arrow-right" icon_class="community-profile-arrow" %}
+        </a>
+        {% endif %}
+      </div>
+
+      <div class="community-sidebar-bottom">
+        <a href="{% if request.user.is_authenticated %}{% url 'studio_app' %}{% else %}{% url 'studio' %}{% endif %}" class="community-studio-link">
+          {% include "community/_icon.html" with name="layers" %}<span>Glint Studio</span>{% include "community/_icon.html" with name="arrow-right" icon_class="community-link-arrow" %}
+        </a>
+        <button class="community-theme-toggle" type="button" data-theme-toggle aria-label="Toggle color theme">
+          <span class="community-theme-light">{% include "community/_icon.html" with name="sun" %}<span>Light appearance</span></span>
+          <span class="community-theme-dark">{% include "community/_icon.html" with name="moon" %}<span>Dark appearance</span></span>
+        </button>
+      </div>
+    </aside>
+
+    <div class="community-stage">
+      <header class="community-mobile-header">
+        <a class="community-brand" href="{% url 'community:home' %}">
+          <img src="{% static 'glint/glint-mark.svg' %}" alt="" aria-hidden="true">
+          <span><strong>Glint</strong><small>Community</small></span>
+        </a>
+        <div class="community-mobile-actions">
+          {% if request.user.is_authenticated %}
+          <a class="community-theme-toggle community-theme-toggle-icon community-mobile-share" href="{% url 'projects:studio_projects' %}" aria-label="Share a project" title="Share a project">
+            {% include "community/_icon.html" with name="plus" %}
+          </a>
+          {% else %}
+          <a class="community-theme-toggle community-theme-toggle-icon community-mobile-share" href="{% url 'accounts:login' %}?next={% url 'projects:studio_projects' %}" aria-label="Sign in to share a project" title="Share a project">
+            {% include "community/_icon.html" with name="plus" %}
+          </a>
+          {% endif %}
+          <button class="community-theme-toggle community-theme-toggle-icon" type="button" data-theme-toggle aria-label="Switch theme">
+            <span class="community-theme-light">{% include "community/_icon.html" with name="sun" %}</span>
+            <span class="community-theme-dark">{% include "community/_icon.html" with name="moon" %}</span>
+          </button>
+          {% if request.user.is_authenticated %}
+          <a class="community-mobile-profile" href="{% url 'community:profile_edit' %}" aria-label="Edit your Community profile">
+            {% if request.user.community_profile.avatar %}
+            <img class="community-avatar" src="{{ request.user.community_profile.avatar.url }}" alt="">
+            {% else %}
+            <span class="community-avatar community-avatar-fallback" aria-hidden="true">{{ request.user.community_profile.display_name|default:request.user.username|first|upper }}</span>
+            {% endif %}
+          </a>
+          {% else %}
+          <a class="community-mobile-signin" href="{% url 'accounts:login' %}">Sign in</a>
+          {% endif %}
+        </div>
+      </header>
+
+      {% if messages %}
+      <div class="community-messages" aria-live="polite">
+        {% for message in messages %}
+        <p class="community-message community-message-{{ message.tags }}">{{ message }}</p>
+        {% endfor %}
+      </div>
       {% endif %}
-      <button class="theme-toggle community-theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">
-        <span class="theme-moon" data-icon="moon"></span>
-        <span class="theme-sun" data-icon="sun"></span>
-      </button>
-    </nav>
-  </header>
-  {% if messages %}
-  <div class="community-messages" aria-live="polite">
-    {% for message in messages %}
-    <p class="community-message community-message-{{ message.tags }}">{{ message }}</p>
-    {% endfor %}
+
+      <main class="community-main" id="community-content">
+        <div class="community-content-grid">
+          <div class="community-main-column">
+            {% block content %}{% endblock %}
+          </div>
+          <aside class="community-discovery-rail" aria-label="More from Community">
+            {% block discovery_rail %}
+            {% if categories %}
+            <section class="community-rail-section">
+              <div class="community-rail-heading"><h2>Explore by category</h2>{% include "community/_icon.html" with name="shapes" %}</div>
+              <div class="community-rail-categories">
+                {% for category in categories|slice:":6" %}
+                <a href="{% url 'community:projects' %}?category={{ category.slug|urlencode }}"><span>{{ category.name }}</span><small>{{ category.project_count }}</small></a>
+                {% endfor %}
+              </div>
+              <a class="community-rail-more" href="{% url 'community:projects' %}">Browse all projects {% include "community/_icon.html" with name="arrow-right" %}</a>
+            </section>
+            {% endif %}
+            {% if popular_projects %}
+            <section class="community-rail-section">
+              <div class="community-rail-heading"><h2>Popular projects</h2>{% include "community/_icon.html" with name="heart" %}</div>
+              <ol class="community-rail-projects">
+                {% for publication in popular_projects|slice:":3" %}
+                <li><a href="{% url 'community:project_detail' publication.slug %}"><strong>{{ publication.title }}</strong><span>{{ publication.like_count }} support{{ publication.like_count|pluralize }}</span></a></li>
+                {% endfor %}
+              </ol>
+            </section>
+            {% endif %}
+            <section class="community-rail-note">
+              <span class="community-rail-kicker">A note on Community</span>
+              <p>Projects appear here only when their creators choose to publish them.</p>
+              <a href="{% if request.user.is_authenticated %}{% url 'projects:studio_projects' %}{% else %}{% url 'accounts:login' %}?next={% url 'projects:studio_projects' %}{% endif %}">Share your work {% include "community/_icon.html" with name="arrow-right" %}</a>
+            </section>
+            {% endblock %}
+          </aside>
+        </div>
+      </main>
+
+      <nav class="community-mobile-nav" aria-label="Mobile Community navigation">
+        <a href="{% url 'community:home' %}"{% if request.resolver_match.url_name == "home" %} aria-current="page"{% endif %}>
+          {% include "community/_icon.html" with name="compass" %}<span>Explore</span>
+        </a>
+        <a href="{% url 'community:projects' %}"{% if request.resolver_match.url_name == "projects" or request.resolver_match.url_name == "project_detail" %} aria-current="page"{% endif %}>
+          {% include "community/_icon.html" with name="layers" %}<span>Projects</span>
+        </a>
+        <a href="{% url 'community:developers' %}"{% if request.resolver_match.url_name == "developers" or request.resolver_match.url_name == "developer_detail" %} aria-current="page"{% endif %}>
+          {% include "community/_icon.html" with name="users" %}<span>People</span>
+        </a>
+        {% if request.user.is_authenticated %}
+        <a href="{% url 'community:bookmarks' %}"{% if request.resolver_match.url_name == "bookmarks" %} aria-current="page"{% endif %}>
+          {% include "community/_icon.html" with name="bookmark" %}<span>Saved</span>
+        </a>
+        {% else %}
+        <a href="{% url 'accounts:login' %}?next={% url 'community:bookmarks' %}">
+          {% include "community/_icon.html" with name="bookmark" %}<span>Saved</span>
+        </a>
+        {% endif %}
+        <a href="{% if request.user.is_authenticated %}{% url 'studio_app' %}{% else %}{% url 'studio' %}{% endif %}">
+          {% include "community/_icon.html" with name="layers" %}<span>Studio</span>
+        </a>
+      </nav>
+    </div>
   </div>
-  {% endif %}
-  <main class="community-main">
-    {% block content %}{% endblock %}
-  </main>
-  <footer class="community-footer">
-    <a class="brand" href="{% url 'home' %}">
-      <img class="brand-mark" src="{% static 'glint/glint-mark.svg' %}" alt="" aria-hidden="true">
-      <span>Glint</span>
-    </a>
-    <span>Give your work its moment.</span>
-  </footer>
 </body>
 </html>
