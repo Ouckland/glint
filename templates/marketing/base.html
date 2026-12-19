@@ -26,17 +26,26 @@
         <span>Glint</span>
       </a>
       <nav class="primary-nav" id="primary-navigation" aria-label="Primary navigation">
-        <a href="{% url 'home' %}#products"{% if active_nav == 'home' %} aria-current="page"{% endif %}>Product</a>
-        <a href="{% url 'widget' %}"{% if active_nav == 'widget' %} aria-current="page"{% endif %}>Widget</a>
-        <a href="{% url 'studio' %}"{% if active_nav == 'studio' %} aria-current="page"{% endif %}>Studio</a>
-        <a href="{% url 'community' %}"{% if active_nav == 'community' %} aria-current="page"{% endif %}>Community</a>
+        <div class="nav-modal-heading">
+          <span class="section-code">GLINT / MENU</span>
+          <button class="nav-close" type="button" data-nav-close aria-label="Cancel and close navigation" title="Cancel and close navigation">
+            <span data-icon="x"></span>
+            <span>Cancel</span>
+          </button>
+        </div>
+        <div class="nav-modal-links">
+          <a href="{% url 'home' %}#products"{% if active_nav == 'home' %} aria-current="page"{% endif %}>Product</a>
+          <a href="{% url 'widget' %}"{% if active_nav == 'widget' %} aria-current="page"{% endif %}>Widget</a>
+          <a href="{% url 'studio' %}"{% if active_nav == 'studio' %} aria-current="page"{% endif %}>Studio</a>
+          <a href="{% url 'community' %}"{% if active_nav == 'community' %} aria-current="page"{% endif %}>Community</a>
+        </div>
         <div class="mobile-nav-actions">
-          <a href="https://github.com/Ouckland/glint" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+          <a class="mobile-nav-github" href="https://github.com/Ouckland/glint" target="_blank" rel="noopener noreferrer">GitHub <span data-icon="external-link"></span></a>
           {% if user.is_authenticated %}
-          <a href="{% url 'studio_app' %}">Open Studio</a>
+          <a class="button button-primary mobile-nav-primary" href="{% url 'studio_app' %}">Open Studio</a>
           {% else %}
-          <a href="{% url 'accounts:login' %}">Sign in</a>
-          <a href="{% url 'accounts:register' %}">Get started</a>
+          <a class="button button-secondary mobile-nav-sign-in" href="{% url 'accounts:login' %}">Sign in</a>
+          <a class="button button-primary mobile-nav-primary" href="{% url 'accounts:register' %}">Get started</a>
           {% endif %}
           <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme" title="Switch theme">
             <span class="theme-moon" data-icon="moon"></span>

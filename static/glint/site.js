@@ -18,6 +18,20 @@
     });
   });
 
+  document.querySelectorAll("[data-auth-provider]").forEach(function (link) {
+    link.addEventListener("click", function (event) {
+      if (link.getAttribute("aria-disabled") === "true") {
+        event.preventDefault();
+        return;
+      }
+      link.setAttribute("aria-disabled", "true");
+      link.setAttribute("aria-busy", "true");
+      link.classList.add("is-loading");
+      var status = link.querySelector("[data-auth-provider-status]");
+      if (status) status.textContent = "Connecting to GitHub.";
+    });
+  });
+
   var header = document.querySelector("[data-header]");
   var toggle = document.querySelector(".nav-toggle");
   var navigation = document.querySelector(".primary-nav");
@@ -42,10 +56,14 @@
     toggle.addEventListener("click", function () {
       setNavigationOpen(toggle.getAttribute("aria-expanded") !== "true");
     });
-    navigation.querySelectorAll("a").forEach(function (link) {
-      link.addEventListener("click", function () {
+    navigation.addEventListener("click", function (event) {
+      var closeButton = event.target.closest("[data-nav-close]");
+      if (closeButton) {
         setNavigationOpen(false);
-      });
+        toggle.focus();
+        return;
+      }
+      if (event.target.closest("a")) setNavigationOpen(false);
     });
   }
   if (backdrop) backdrop.addEventListener("click", function () { setNavigationOpen(false); });

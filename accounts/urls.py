@@ -4,7 +4,6 @@ from django.contrib.auth.views import (
     PasswordResetCompleteView,
     PasswordResetConfirmView,
     PasswordResetDoneView,
-    PasswordResetView,
     PasswordChangeDoneView,
     PasswordChangeView,
 )
@@ -12,6 +11,7 @@ from django.urls import path
 
 from accounts.forms import EmailAuthenticationForm
 from accounts.views import (
+    BrevoPasswordResetView,
     account_settings,
     github_oauth_callback,
     github_oauth_start,
@@ -44,7 +44,7 @@ urlpatterns = [
     path("github/unlink/", github_unlink, name="github_unlink"),
     path(
         "password/reset/",
-        PasswordResetView.as_view(template_name="accounts/password_reset.html"),
+        BrevoPasswordResetView.as_view(template_name="accounts/password_reset.html"),
         name="password_reset",
     ),
     path(
@@ -54,7 +54,10 @@ urlpatterns = [
     ),
     path(
         "password/reset/<uidb64>/<token>/",
-        PasswordResetConfirmView.as_view(template_name="accounts/password_reset_confirm.html"),
+        PasswordResetConfirmView.as_view(
+            template_name="accounts/password_reset_confirm.html",
+            success_url="/accounts/password/reset/complete/",
+        ),
         name="password_reset_confirm",
     ),
     path(

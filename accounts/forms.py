@@ -1,6 +1,9 @@
 from django import forms
+from django.contrib.auth.forms import AuthenticationForm, PasswordResetForm
 from django.contrib.auth import get_user_model
-from django.contrib.auth.forms import AuthenticationForm
+from django.urls import reverse
+
+from accounts.email_service import BrevoEmailService, build_absolute_url
 
 
 User = get_user_model()
@@ -8,8 +11,8 @@ User = get_user_model()
 
 class EmailRegistrationForm(forms.Form):
     email = forms.EmailField()
-    password1 = forms.CharField(widget=forms.PasswordInput)
-    password2 = forms.CharField(widget=forms.PasswordInput)
+    password1 = forms.CharField(label="Password", widget=forms.PasswordInput)
+    password2 = forms.CharField(label="Confirm password", widget=forms.PasswordInput)
 
     def clean_email(self):
         email = self.cleaned_data["email"].strip().lower()
@@ -36,3 +39,28 @@ class EmailRegistrationForm(forms.Form):
 
 class EmailAuthenticationForm(AuthenticationForm):
     username = forms.EmailField(label="Email")
+
+
+class BrevoPasswordResetForm(PasswordResetForm):
+    def send_mail(
+        self,
+        subject_template_name,
+        email_template_name,
+        context,
+        from_email,
+        to_email,
+        html_email_template_name=None,
+    ):
+        reset_path = reverse(
+            "accounts:password_reset_confirm",
+            kwargs={
+                "uidb64": context["uid"],
+                "token": context["token"],
+            },
+        )
+        reset_url = build_absolute_url(
+            reset_path,
+            protocol=context.get("protocol"),
+            domain=context.get("domain"),
+        )
+        BrevoEmailService().send_password_reset(to_email, reset_url)

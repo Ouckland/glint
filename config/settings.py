@@ -105,6 +105,10 @@ EMAIL_BACKEND = env(
     "EMAIL_BACKEND",
     default="django.core.mail.backends.console.EmailBackend",
 )
+BREVO_API_KEY = env("BREVO_API_KEY", default="")
+BREVO_SENDER_NAME = env("BREVO_SENDER_NAME", default="Glint")
+BREVO_REQUEST_TIMEOUT = env.float("BREVO_REQUEST_TIMEOUT", default=10)
+SITE_URL = env("SITE_URL", default="")
 
 GITHUB_OAUTH_CLIENT_ID = env("GITHUB_OAUTH_CLIENT_ID", default="")
 GITHUB_OAUTH_CLIENT_SECRET = env("GITHUB_OAUTH_CLIENT_SECRET", default="")
@@ -163,6 +167,10 @@ GITHUB_REFRESH_INTERVAL_MINUTES = env.int(
     default=60,
 )
 GITHUB_TOKEN = env("GITHUB_TOKEN", default="")
+GITHUB_REPOSITORY_CACHE_TTL = env.int(
+    "GITHUB_REPOSITORY_CACHE_TTL",
+    default=300,
+)
 
 LOGIN_URL = "accounts:login"
 LOGIN_REDIRECT_URL = "studio_app"

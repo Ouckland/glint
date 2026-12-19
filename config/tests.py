@@ -1,3 +1,5 @@
+import json
+
 from django.test import SimpleTestCase
 from django.urls import reverse
 from django.contrib.auth.models import User
@@ -225,6 +227,28 @@ class StudioProjectManagementTests(TestCase):
         self.assertEqual(project.name, "Example Project")
         self.assertEqual(project.star_count, 42)
 
+    @patch("projects.views.GitHubRepositoryService")
+    def test_repeated_project_add_only_fetches_repository_once(self, service_cls):
+        service_cls.return_value.get_repository.return_value = {
+            "name": "Example Project",
+            "repository_url": "https://github.com/example/example-project",
+            "description": "Example description",
+            "language": "Python",
+            "star_count": 42,
+        }
+        data = {"repository_url": "https://github.com/example/example-project"}
+
+        first_response = self.client.post("/studio/app/projects/add/", data)
+        second_response = self.client.post("/studio/app/projects/add/", data)
+
+        self.assertEqual(first_response.status_code, 302)
+        self.assertEqual(second_response.status_code, 200)
+        self.assertContains(second_response, "already added")
+        service_cls.return_value.get_repository.assert_called_once_with(
+            "example",
+            "example-project",
+        )
+
     def test_invalid_repository_url_is_rejected(self):
         response = self.client.post(
             "/studio/app/projects/add/",
@@ -387,6 +411,19 @@ class StudioAnalyticsTests(TestCase):
         self.assertEqual(response.context["impression_count"], 1)
         self.assertEqual(response.context["click_count"], 1)
         self.assertEqual(response.context["click_through_rate"], 100)
+        html = response.content.decode()
+        script_start = html.index(
+            '<script id="traffic-chart-data" type="application/json">'
+        ) + len('<script id="traffic-chart-data" type="application/json">')
+        script_end = html.index("</script>", script_start)
+        chart_data = json.loads(html[script_start:script_end])
+        self.assertIsInstance(chart_data, list)
+        self.assertTrue(
+            any(
+                row["impressions"] == 1 and row["clicks"] == 1
+                for row in chart_data
+            )
+        )
 
     def test_widget_analytics_is_owner_scoped(self):
         response = self.client.get(

@@ -7,7 +7,12 @@
     <h1>Create your account.</h1>
     <p>Start bringing your project and support workflow together.</p>
   </div>
-  <a class="button button-secondary auth-provider" href="{% url 'accounts:github_start' %}"><span data-icon="github"></span>Continue with GitHub</a>
+  <a class="button button-secondary auth-provider" data-auth-provider href="{% url 'accounts:github_start' %}">
+    <span data-icon="github"></span>
+    <span data-auth-provider-label>Continue with GitHub</span>
+    <span class="auth-provider-loading" aria-hidden="true">Connecting...</span>
+    <span class="sr-only" data-auth-provider-status aria-live="polite"></span>
+  </a>
   <p class="auth-or"><span>or use your email</span></p>
   <form method="post">
     {% csrf_token %}

@@ -1,9 +1,12 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count, Q
+from django.db.models.functions import TruncDate
 from django.shortcuts import get_object_or_404, redirect, render
 from django.templatetags.static import static
 from django.utils.dateparse import parse_date
+from django.utils import timezone
+from datetime import timedelta
 
 from projects.models import Project
 from widgets.forms import WidgetCreateForm, WidgetEditForm
@@ -59,6 +62,17 @@ def _analytics_context(request, project_id=None, widget_id=None):
 
     from_date = parse_date(request.GET.get("from", "") or "")
     to_date = parse_date(request.GET.get("to", "") or "")
+    range_name = request.GET.get("range", "")
+    if range_name in {"7", "30", "90"} and not request.GET.get("from") and not request.GET.get("to"):
+        to_date = timezone.localdate()
+        from_date = to_date - timedelta(days=int(range_name) - 1)
+        range_name = range_name
+    elif from_date or to_date:
+        range_name = "custom"
+    else:
+        range_name = "30"
+        to_date = timezone.localdate()
+        from_date = to_date - timedelta(days=29)
     if (
         (request.GET.get("from") and not from_date)
         or (request.GET.get("to") and not to_date)
@@ -102,6 +116,55 @@ def _analytics_context(request, project_id=None, widget_id=None):
             filter=click_filter,
         ),
     ).order_by("-updated_at")
+    project_summaries = (
+        Project.objects.filter(owner=request.user)
+        .annotate(
+            impressions=Count(
+                "widgets__events",
+                filter=Q(
+                    widgets__events__event_type=WidgetEvent.EventType.IMPRESSION,
+                    **({"widgets__events__created_at__date__gte": from_date} if from_date else {}),
+                )
+                & (Q(widgets__events__created_at__date__lte=to_date) if to_date else Q()),
+            ),
+            clicks=Count(
+                "widgets__events",
+                filter=Q(
+                    widgets__events__event_type=WidgetEvent.EventType.CLICK,
+                    **({"widgets__events__created_at__date__gte": from_date} if from_date else {}),
+                )
+                & (Q(widgets__events__created_at__date__lte=to_date) if to_date else Q()),
+            ),
+        )
+        .order_by("-impressions", "-clicks", "-updated_at")
+    )
+    if project_id:
+        project_summaries = project_summaries.filter(pk=project_id)
+    if widget_id:
+        project_summaries = project_summaries.filter(widgets__pk=widget_id).distinct()
+
+    daily_events = (
+        events.annotate(day=TruncDate("created_at"))
+        .values("day", "event_type")
+        .annotate(count=Count("id"))
+        .order_by("day")
+    )
+    daily_totals = {}
+    if from_date:
+        day = from_date
+        while day <= (to_date or timezone.localdate()):
+            daily_totals[day.isoformat()] = {"impressions": 0, "clicks": 0}
+            day += timedelta(days=1)
+    for row in daily_events:
+        day = str(row["day"])
+        if day not in daily_totals:
+            daily_totals[day] = {"impressions": 0, "clicks": 0}
+        key = "impressions" if row["event_type"] == WidgetEvent.EventType.IMPRESSION else "clicks"
+        daily_totals[day][key] = row["count"]
+    traffic_chart = [
+        {"date": day, "impressions": values["impressions"], "clicks": values["clicks"]}
+        for day, values in sorted(daily_totals.items())
+    ]
     recent_events = (
         events.select_related("widget", "widget__project")
         .order_by("-created_at")[:20]
@@ -111,10 +174,13 @@ def _analytics_context(request, project_id=None, widget_id=None):
         "selected_widget": selected_widget,
         "from_date": request.GET.get("from", ""),
         "to_date": request.GET.get("to", ""),
+        "range_name": range_name,
         "impression_count": impression_count,
         "click_count": click_count,
         "click_through_rate": click_through_rate,
         "widget_summaries": widget_summaries,
+        "project_summaries": project_summaries,
+        "traffic_chart": traffic_chart,
         "recent_events": recent_events,
     }
 

@@ -2,6 +2,8 @@
 {% block title %}Analytics — Glint Studio{% endblock %}
 {% block page_name %}Analytics{% endblock %}
 {% block content %}
+{% load static %}
+{{ traffic_chart|json_script:"traffic-chart-data" }}
 <section class="studio-page-heading">
   <p class="section-code">GLINT / ANALYTICS</p>
   <h1>{% if selected_widget %}Widget analytics{% elif selected_project %}{{ selected_project.name }} analytics{% else %}Analytics{% endif %}</h1>
@@ -9,6 +11,14 @@
 </section>
 
 <form class="studio-analytics-filter" method="get">
+  <label>Range
+    <select name="range" onchange="this.form.submit()">
+      <option value="7"{% if range_name == '7' %} selected{% endif %}>Last 7 days</option>
+      <option value="30"{% if range_name == '30' %} selected{% endif %}>Last 30 days</option>
+      <option value="90"{% if range_name == '90' %} selected{% endif %}>Last 90 days</option>
+      <option value="custom"{% if range_name == 'custom' %} selected{% endif %}>Custom</option>
+    </select>
+  </label>
   <label>From <input type="date" name="from" value="{{ from_date }}"></label>
   <label>To <input type="date" name="to" value="{{ to_date }}"></label>
   <button class="button button-quiet" type="submit">Apply range</button>
@@ -19,6 +29,33 @@
   <article><span>CTA clicks</span><strong>{{ click_count }}</strong></article>
   <article><span>Click-through rate</span><strong>{{ click_through_rate }}%</strong></article>
 </section>
+
+<section class="studio-panel studio-chart-panel">
+  <div class="studio-panel-heading">
+    <div><p class="section-code">TRAFFIC / TIME</p><h2>Daily traffic</h2></div>
+  </div>
+  <canvas class="studio-traffic-chart" data-traffic-chart aria-label="Daily impressions and CTA clicks"></canvas>
+</section>
+
+<section class="studio-overview-grid">
+  <div class="studio-panel">
+    <div class="studio-panel-heading">
+      <div><p class="section-code">PROJECTS</p><h2>Project performance</h2></div>
+    </div>
+    {% if project_summaries %}
+    <div class="studio-list">
+      {% for project in project_summaries %}
+      <a class="studio-list-row" href="{% url 'projects:studio_project_analytics' project.pk %}">
+        <span class="studio-list-mark">{{ project.name|first|upper }}</span>
+        <span class="studio-list-copy"><strong>{{ project.name }}</strong><small>Project traffic</small></span>
+        <span class="studio-list-meta">{{ project.impressions }} / {{ project.clicks }}</span>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="studio-empty-inline"><h3>No projects yet</h3></div>
+    {% endif %}
+  </div>
 
 <section class="studio-overview-grid">
   <div class="studio-panel">

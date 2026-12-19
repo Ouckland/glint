@@ -14,6 +14,10 @@ GITHUB_OAUTH_REDIRECT_URI=http://localhost:8000/accounts/github/callback/
 ```
 
 Production callback URLs must use HTTPS and match the GitHub OAuth App exactly.
+Set `SITE_URL` to Glint's public HTTPS base URL in production so verification
+and password-reset links do not point to a local development server. Configure
+these values in the deployment's secret/environment settings as well as local
+`.env` during development.
 
 Glint requests `read:user user:email` only. Repository write permissions and private repository access are not requested.
 
