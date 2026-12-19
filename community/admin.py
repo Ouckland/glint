@@ -1,6 +1,16 @@
 from django.contrib import admin
 
-from community.models import Category, DeveloperProfile, ProjectPublication, Technology
+from django.contrib import messages
+from django.utils import timezone
+
+from community.models import (
+    Category,
+    CommunityNotification,
+    DeveloperProfile,
+    ProjectPublication,
+    ProjectReport,
+    Technology,
+)
 
 
 @admin.register(DeveloperProfile)
@@ -39,3 +49,75 @@ class TechnologyAdmin(admin.ModelAdmin):
     list_display = ("name", "slug")
     search_fields = ("name", "slug")
     prepopulated_fields = {"slug": ("name",)}
+
+
+@admin.register(ProjectReport)
+class ProjectReportAdmin(admin.ModelAdmin):
+    list_display = (
+        "publication",
+        "reason",
+        "reporter",
+        "status",
+        "created_at",
+    )
+    list_filter = ("status", "reason", "created_at")
+    search_fields = (
+        "publication__title",
+        "publication__slug",
+        "reporter__username",
+        "details",
+    )
+    readonly_fields = ("reporter", "publication", "created_at", "updated_at")
+    actions = ("dismiss_reports", "mark_reports_reviewed", "unpublish_reported_projects")
+
+    @admin.action(description="Dismiss selected reports")
+    def dismiss_reports(self, request, queryset):
+        queryset.update(
+            status=ProjectReport.Status.DISMISSED,
+            moderator=request.user,
+            resolved_at=timezone.now(),
+        )
+
+    @admin.action(description="Mark selected reports reviewed")
+    def mark_reports_reviewed(self, request, queryset):
+        queryset.update(
+            status=ProjectReport.Status.REVIEWED,
+            moderator=request.user,
+            resolved_at=timezone.now(),
+        )
+
+    @admin.action(description="Unpublish projects for selected reports")
+    def unpublish_reported_projects(self, request, queryset):
+        publication_ids = list(queryset.values_list("publication_id", flat=True).distinct())
+        unpublished = ProjectPublication.objects.filter(
+            pk__in=publication_ids,
+            publication_status=ProjectPublication.PublicationStatus.PUBLISHED,
+        ).update(publication_status=ProjectPublication.PublicationStatus.UNPUBLISHED)
+        queryset.update(
+            status=ProjectReport.Status.ACTIONED,
+            moderator=request.user,
+            resolved_at=timezone.now(),
+        )
+        self.message_user(
+            request,
+            f"{unpublished} project(s) unpublished.",
+            messages.SUCCESS,
+        )
+
+
+@admin.register(CommunityNotification)
+class CommunityNotificationAdmin(admin.ModelAdmin):
+    list_display = (
+        "recipient",
+        "actor",
+        "publication",
+        "notification_type",
+        "read_at",
+        "created_at",
+    )
+    list_filter = ("notification_type", "read_at", "created_at")
+    search_fields = (
+        "recipient__username",
+        "actor__username",
+        "publication__title",
+    )

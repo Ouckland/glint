@@ -3,7 +3,13 @@ from urllib.parse import urlsplit
 from django import forms
 from django.core.exceptions import ValidationError
 
-from community.models import Category, DeveloperProfile, ProjectPublication, Technology
+from community.models import (
+    Category,
+    DeveloperProfile,
+    ProjectPublication,
+    ProjectReport,
+    Technology,
+)
 from community.services import get_or_create_technologies, parse_technology_names
 
 
@@ -170,6 +176,21 @@ class ProjectPublicationForm(forms.ModelForm):
         publication.technologies.set(
             get_or_create_technologies(self.cleaned_data["technology_names"])
         )
+
+
+class ProjectReportForm(forms.ModelForm):
+    class Meta:
+        model = ProjectReport
+        fields = ["reason", "details"]
+        widgets = {
+            "details": forms.Textarea(
+                attrs={
+                    "rows": 4,
+                    "maxlength": 600,
+                    "placeholder": "Add any context that will help moderators review this project.",
+                }
+            ),
+        }
 
 
 class ProjectDirectoryForm(forms.Form):

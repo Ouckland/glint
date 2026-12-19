@@ -1,3 +1,4 @@
+from datetime import timedelta
 from urllib.parse import urlencode
 
 from django.contrib import messages
@@ -27,13 +28,16 @@ from community.forms import (
     DeveloperProfileForm,
     ProjectDirectoryForm,
     ProjectPublicationForm,
+    ProjectReportForm,
 )
 from community.models import (
     Category,
+    CommunityNotification,
     DeveloperProfile,
     ProjectBookmark,
     ProjectLike,
     ProjectPublication,
+    ProjectReport,
     Technology,
 )
 from projects.models import Project
@@ -137,6 +141,17 @@ def _query_without(querydict, *keys):
 def discovery_home(request):
     projects = _public_projects(request.user)
     recent_projects = projects.order_by("-published_at", "-pk")[:10]
+    trending_since = timezone.now() - timedelta(days=7)
+    trending_projects = (
+        projects.filter(
+            likes__created_at__gte=trending_since,
+        )
+        .annotate(
+            recent_support_count=Count("likes", filter=Q(likes__created_at__gte=trending_since), distinct=True)
+        )
+        .filter(recent_support_count__gt=0)
+        .order_by("-recent_support_count", "-published_at", "-pk")[:3]
+    )
     has_popular = projects.filter(like_count__gt=0).exists()
     popular_projects = (
         projects.filter(like_count__gt=0)
@@ -159,6 +174,7 @@ def discovery_home(request):
             ),
             "recent_projects": recent_projects,
             "popular_projects": popular_projects,
+            "trending_projects": trending_projects,
             "categories": _public_categories()[:8],
             "technologies": _public_technologies()[:12],
             "has_popular": has_popular,
@@ -315,6 +331,7 @@ def profile_edit(request):
 
 def project_detail(request, slug):
     publication = get_object_or_404(_public_projects(request.user), slug=slug)
+    report_form = ProjectReportForm() if request.user.is_authenticated else None
     related_projects = _public_projects(request.user).exclude(pk=publication.pk)
     if publication.category_id:
         related_projects = related_projects.filter(category_id=publication.category_id)
@@ -329,6 +346,7 @@ def project_detail(request, slug):
             "publication": publication,
             "preview": False,
             "related_projects": related_projects[:3],
+            "report_form": report_form,
         },
     )
 
@@ -354,6 +372,60 @@ def bookmarked_projects(request):
         "community/bookmarks.html",
         {"page": page, "query_params": query_params.urlencode()},
     )
+
+
+@login_required
+def notifications(request):
+    notifications = CommunityNotification.objects.filter(
+        recipient=request.user
+    ).select_related("actor", "publication")
+    page = Paginator(notifications, 20).get_page(request.GET.get("page"))
+    return render(
+        request,
+        "community/notifications.html",
+        {"page": page},
+    )
+
+
+@login_required
+@require_POST
+def mark_notifications_read(request):
+    CommunityNotification.objects.filter(
+        recipient=request.user,
+        read_at__isnull=True,
+    ).update(read_at=timezone.now())
+    messages.success(request, "Notifications marked as read.")
+    return redirect("community:notifications")
+
+
+@login_required
+@require_POST
+def report_project(request, slug):
+    publication = get_object_or_404(
+        _public_projects(request.user),
+        slug=slug,
+    )
+    if publication.project.owner_id == request.user.pk:
+        messages.error(request, "You cannot report your own project.")
+        return redirect("community:project_detail", slug=slug)
+    if ProjectReport.objects.filter(
+        reporter=request.user,
+        publication=publication,
+        status=ProjectReport.Status.PENDING,
+    ).exists():
+        messages.info(request, "Your report is already awaiting review.")
+        return redirect("community:project_detail", slug=slug)
+    form = ProjectReportForm(request.POST)
+    if form.is_valid():
+        report = form.save(commit=False)
+        report.reporter = request.user
+        report.publication = publication
+        report.save()
+        messages.success(request, "Report submitted for moderator review.")
+    else:
+        for error in form.errors.values():
+            messages.error(request, " ".join(error))
+    return redirect("community:project_detail", slug=slug)
 
 
 def _expects_json(request):
@@ -439,14 +511,27 @@ def toggle_project_like(request, slug):
                 403,
                 publication,
             )
-        ProjectLike.objects.get_or_create(
+        _, created = ProjectLike.objects.get_or_create(
             user=request.user,
             publication=publication,
         )
+        if created:
+            CommunityNotification.objects.get_or_create(
+                recipient=publication.project.owner,
+                actor=request.user,
+                publication=publication,
+                notification_type=CommunityNotification.NotificationType.PROJECT_SUPPORT,
+            )
     else:
         ProjectLike.objects.filter(
             user=request.user,
             publication=publication,
+        ).delete()
+        CommunityNotification.objects.filter(
+            recipient=publication.project.owner,
+            actor=request.user,
+            publication=publication,
+            notification_type=CommunityNotification.NotificationType.PROJECT_SUPPORT,
         ).delete()
     active = ProjectLike.objects.filter(
         user=request.user,

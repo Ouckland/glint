@@ -1,11 +1,12 @@
 from datetime import timedelta
-from io import BytesIO
+from io import BytesIO, StringIO
 
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
+from django.core.management import CommandError, call_command
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import IntegrityError, transaction
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from PIL import Image
@@ -13,10 +14,12 @@ from PIL import Image
 from community.forms import DeveloperProfileForm
 from community.models import (
     Category,
+    CommunityNotification,
     DeveloperProfile,
     ProjectBookmark,
     ProjectLike,
     ProjectPublication,
+    ProjectReport,
     Technology,
 )
 from community.validators import validate_community_image
@@ -756,3 +759,167 @@ class CommunityEngagementTests(TestCase):
 
         self.assertEqual(rejected.status_code, 403)
         self.assertEqual(accepted.status_code, 200)
+
+
+class CommunityNotificationsAndReportingTests(TestCase):
+    def setUp(self):
+        self.owner = User.objects.create_user("notice-owner", password="test-password")
+        self.owner.community_profile.handle = "notice-owner"
+        self.owner.community_profile.is_public = True
+        self.owner.community_profile.save()
+        self.project = Project.objects.create(
+            owner=self.owner,
+            name="Notifier",
+            slug="notifier-project",
+        )
+        self.publication = ProjectPublication.objects.create(
+            project=self.project,
+            title="Notifier",
+            slug="notifier-public",
+            short_description="A project with real notifications.",
+            publication_status=ProjectPublication.PublicationStatus.PUBLISHED,
+            published_at=timezone.now(),
+        )
+        self.member = User.objects.create_user("notice-member", password="test-password")
+
+    def test_support_creates_one_notification_and_unlike_removes_it(self):
+        like_url = reverse("community:project_like", args=[self.publication.slug])
+        self.client.force_login(self.member)
+
+        self.post_json(like_url, "like")
+        self.post_json(like_url, "like")
+
+        notification = CommunityNotification.objects.get(
+            recipient=self.owner,
+            actor=self.member,
+            publication=self.publication,
+        )
+        self.assertIsNone(notification.read_at)
+        self.client.force_login(self.owner)
+        self.assertContains(
+            self.client.get(reverse("community:notifications")),
+            "supported",
+        )
+
+        self.client.force_login(self.member)
+        self.post_json(like_url, "unlike")
+        self.assertFalse(CommunityNotification.objects.exists())
+
+    def post_json(self, url, action):
+        return self.client.post(
+            url,
+            {"action": action},
+            HTTP_ACCEPT="application/json",
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+
+    def test_mark_all_notifications_read(self):
+        notification = CommunityNotification.objects.create(
+            recipient=self.owner,
+            actor=self.member,
+            publication=self.publication,
+        )
+        self.client.force_login(self.owner)
+
+        response = self.client.post(
+            reverse("community:notifications_mark_read")
+        )
+
+        self.assertRedirects(response, reverse("community:notifications"))
+        notification.refresh_from_db()
+        self.assertIsNotNone(notification.read_at)
+
+    def test_project_report_requires_login_and_duplicate_pending_report_is_prevented(self):
+        report_url = reverse(
+            "community:project_report",
+            args=[self.publication.slug],
+        )
+
+        anonymous = self.client.post(
+            report_url,
+            {"reason": "spam", "details": "Misleading project."},
+        )
+        self.assertEqual(anonymous.status_code, 302)
+        self.assertIn(reverse("accounts:login"), anonymous.url)
+
+        self.client.force_login(self.member)
+        first = self.client.post(
+            report_url,
+            {"reason": "spam", "details": "Misleading project."},
+        )
+        second = self.client.post(
+            report_url,
+            {"reason": "spam", "details": "Duplicate report."},
+        )
+
+        self.assertRedirects(
+            first,
+            reverse("community:project_detail", args=[self.publication.slug]),
+        )
+        self.assertEqual(ProjectReport.objects.count(), 1)
+        self.assertEqual(second.status_code, 302)
+
+    def test_trending_rail_uses_supports_from_the_last_week(self):
+        recent_supporter = User.objects.create_user(
+            "recent-supporter",
+            password="test-password",
+        )
+        old_supporter = User.objects.create_user(
+            "old-supporter",
+            password="test-password",
+        )
+        recent_like = ProjectLike.objects.create(
+            user=recent_supporter,
+            publication=self.publication,
+        )
+        ProjectLike.objects.filter(pk=recent_like.pk).update(
+            created_at=timezone.now() - timedelta(days=2)
+        )
+        old_like = ProjectLike.objects.create(
+            user=old_supporter,
+            publication=self.publication,
+        )
+        ProjectLike.objects.filter(pk=old_like.pk).update(
+            created_at=timezone.now() - timedelta(days=10)
+        )
+
+        response = self.client.get(reverse("community:home"))
+
+        self.assertContains(response, "Trending this week")
+        self.assertContains(response, "1 new support")
+
+
+class SeedCommunityCommandTests(TestCase):
+    @override_settings(DEBUG=True)
+    def test_seed_command_is_idempotent_and_creates_demo_community_data(self):
+        output = StringIO()
+
+        call_command("seed_community", stdout=output)
+        call_command("seed_community", stdout=StringIO())
+
+        self.assertEqual(ProjectPublication.objects.count(), 7)
+        self.assertEqual(ProjectLike.objects.count(), 7)
+        self.assertEqual(ProjectBookmark.objects.count(), 3)
+        self.assertEqual(CommunityNotification.objects.count(), 7)
+        self.assertEqual(ProjectReport.objects.count(), 1)
+        self.assertTrue(
+            User.objects.get(username="glint-demo-ava").check_password(
+                "glint-community-demo-2026"
+            )
+        )
+        self.assertContains(
+            self.client.get(
+                reverse("community:developer_detail", args=["demo-ava"])
+            ),
+            "Tiny Atlas",
+        )
+        self.assertIn("Community demo data is ready.", output.getvalue())
+
+    @override_settings(DEBUG=False)
+    def test_seed_command_refuses_to_run_when_debug_is_disabled(self):
+        with self.assertRaises(CommandError):
+            call_command("seed_community", stdout=StringIO())
+
+        self.assertFalse(
+            User.objects.filter(username__startswith="glint-demo-").exists()
+        )

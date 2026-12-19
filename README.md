@@ -28,7 +28,7 @@ A private workspace to manage projects and widgets, configure appearance, get em
 
 ### Glint Community
 
-Community lets developers publish Studio projects to public profiles, and lets visitors browse, search, and filter published projects. Signed-in users can support projects and privately save them for later. Comments, follows, and notifications are not currently available.
+Community lets developers publish Studio projects to public profiles, and lets visitors browse, search, and filter published projects. Signed-in users can support projects, receive support notifications, privately save projects, and report projects for moderator review. Trending is based on recent support activity.
 
 ---
 
@@ -155,7 +155,7 @@ Glint is being built around a few core principles:
 
 ## Current Status
 
-The Widget and Studio are implemented. Community supports private-by-default developer profiles, owner-managed project drafts, previews, publication, and unpublishing, plus public project discovery with search, filters, sorting, and pagination. Signed-in users can support published projects and privately bookmark them. Project pages use a separate publication record referencing the existing Studio project; comments, follows, and notifications remain future work.
+The Widget and Studio are implemented. Community supports private-by-default developer profiles, owner-managed project drafts, previews, publication, and unpublishing, plus public project discovery with search, filters, sorting, and pagination. Signed-in users can support published projects, receive notifications, and privately bookmark them. Projects can be reported for review by moderators. Project pages use a separate publication record referencing the existing Studio project; comments and follows remain future work.
 
 Repository metadata is synchronized on demand or when `last_synced_at` exceeds the configured refresh interval. Failures preserve the last successful stored metadata.
 
@@ -236,6 +236,22 @@ python manage.py test --settings=config.test_settings
 ```
 
 Development uses SQLite automatically when `DEBUG=True`. Production uses PostgreSQL and requires a valid `DATABASE_URL` with `DEBUG=False`.
+
+To populate a local Community with sample projects, builders, engagement,
+notifications, bookmarks, and a moderation report, run:
+
+```text
+python manage.py migrate
+python manage.py seed_community
+```
+
+The command is idempotent and only runs when `DEBUG=True`. It prints the
+demo-account emails and password when it completes. Sign in as
+`ava@community-demo.invalid` to view notifications, or
+`visitor@community-demo.invalid` to view saved projects and a sample report.
+The default demo password is `glint-community-demo-2026`; override it with
+`--password` if desired. This command creates local sample data and is not for
+production databases.
 
 Authenticated Studio analytics are available at:
 

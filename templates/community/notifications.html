@@ -1,0 +1,38 @@
+{% extends "community/base.html" %}
+{% block title %}Notifications — Glint Community{% endblock %}
+{% block content %}
+<section class="community-page-heading community-notifications-heading">
+  <div>
+    <p class="section-code">YOUR COMMUNITY / NOTIFICATIONS</p>
+    <h1>Activity for your work.</h1>
+  </div>
+  {% if unread_notification_count %}
+  <form method="post" action="{% url 'community:notifications_mark_read' %}">
+    {% csrf_token %}
+    <button class="button button-secondary" type="submit">
+      {% include "community/_icon.html" with name="check" %} Mark all read
+    </button>
+  </form>
+  {% endif %}
+</section>
+
+{% if page.object_list %}
+<div class="community-notifications-list">
+  {% for notification in page.object_list %}
+  <article class="community-notification{% if not notification.read_at %} is-unread{% endif %}">
+    <span class="community-notification-icon">{% include "community/_icon.html" with name="heart" %}</span>
+    <div>
+      <p><strong>{{ notification.actor.community_profile.display_name|default:notification.actor.username }}</strong> supported <a href="{% url 'community:project_detail' notification.publication.slug %}">{{ notification.publication.title }}</a>.</p>
+      <time datetime="{{ notification.created_at|date:'c' }}">{{ notification.created_at|timesince }} ago</time>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="community-empty-state">
+  <span>{% include "community/_icon.html" with name="bell" %}</span>
+  <h2>No notifications yet</h2>
+  <p>When builders support a project you published, it will appear here.</p>
+</div>
+{% endif %}
+{% endblock %}

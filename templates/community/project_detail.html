@@ -102,6 +102,20 @@
 
     {% if not preview %}
     {% include "community/_engagement_controls.html" %}
+    {% if request.user.is_authenticated and request.user.pk != publication.project.owner_id %}
+    <details class="community-report-form">
+      <summary>{% include "community/_icon.html" with name="flag" %} Report this project</summary>
+      <form method="post" action="{% url 'community:project_report' publication.slug %}">
+        {% csrf_token %}
+        {{ report_form.as_p }}
+        <button class="button button-secondary" type="submit">Submit report</button>
+      </form>
+    </details>
+    {% elif not request.user.is_authenticated %}
+    <a class="community-report-login" href="{% url 'accounts:login' %}?next={{ request.get_full_path|urlencode }}">
+      {% include "community/_icon.html" with name="flag" %} Sign in to report
+    </a>
+    {% endif %}
     {% elif publication.publication_status == "published" %}
     <p class="community-preview-note">This project is currently published and visible to everyone.</p>
     {% endif %}

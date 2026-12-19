@@ -1,5 +1,42 @@
 {% extends "community/base.html" %}
 {% block title %}Explore — Glint Community{% endblock %}
+{% block discovery_rail %}
+{% if categories %}
+<section class="community-rail-section">
+  <div class="community-rail-heading"><h2>Explore by category</h2>{% include "community/_icon.html" with name="shapes" %}</div>
+  <div class="community-rail-categories">
+    {% for category in categories|slice:":6" %}
+    <a href="{% url 'community:projects' %}?category={{ category.slug|urlencode }}"><span>{{ category.name }}</span><small>{{ category.project_count }}</small></a>
+    {% endfor %}
+  </div>
+  <a class="community-rail-more" href="{% url 'community:projects' %}">Browse all projects {% include "community/_icon.html" with name="arrow-right" %}</a>
+</section>
+{% endif %}
+{% if trending_projects %}
+<section class="community-rail-section">
+  <div class="community-rail-heading"><h2>Trending this week</h2>{% include "community/_icon.html" with name="heart" %}</div>
+  <ol class="community-rail-projects">
+    {% for publication in trending_projects %}
+    <li><a href="{% url 'community:project_detail' publication.slug %}"><strong>{{ publication.title }}</strong><span>{{ publication.recent_support_count }} new support{{ publication.recent_support_count|pluralize }}</span></a></li>
+    {% endfor %}
+  </ol>
+</section>
+{% elif popular_projects %}
+<section class="community-rail-section">
+  <div class="community-rail-heading"><h2>Popular projects</h2>{% include "community/_icon.html" with name="heart" %}</div>
+  <ol class="community-rail-projects">
+    {% for publication in popular_projects|slice:":3" %}
+    <li><a href="{% url 'community:project_detail' publication.slug %}"><strong>{{ publication.title }}</strong><span>{{ publication.like_count }} support{{ publication.like_count|pluralize }}</span></a></li>
+    {% endfor %}
+  </ol>
+</section>
+{% endif %}
+<section class="community-rail-note">
+  <span class="community-rail-kicker">A note on Community</span>
+  <p>Projects appear here only when their creators choose to publish them.</p>
+  <a href="{% if request.user.is_authenticated %}{% url 'projects:studio_projects' %}{% else %}{% url 'accounts:login' %}?next={% url 'projects:studio_projects' %}{% endif %}">Share your work {% include "community/_icon.html" with name="arrow-right" %}</a>
+</section>
+{% endblock %}
 {% block content %}
 <section class="community-discovery-hero">
   <p class="section-code">GLINT / COMMUNITY</p>

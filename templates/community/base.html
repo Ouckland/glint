@@ -43,6 +43,12 @@
         <a href="{% url 'community:bookmarks' %}"{% if request.resolver_match.url_name == "bookmarks" %} aria-current="page"{% endif %}>
           {% include "community/_icon.html" with name="bookmark" %}<span>Saved</span>
         </a>
+        <a href="{% url 'community:notifications' %}"{% if request.resolver_match.url_name == "notifications" or request.resolver_match.url_name == "notifications_mark_read" %} aria-current="page"{% endif %}>
+          {% include "community/_icon.html" with name="bell" %}<span>Alerts</span>{% if unread_notification_count %}<small class="community-mobile-notification-badge">{{ unread_notification_count }}</small>{% endif %}
+        </a>
+        <a href="{% url 'community:notifications' %}"{% if request.resolver_match.url_name == "notifications" or request.resolver_match.url_name == "notifications_mark_read" %} aria-current="page"{% endif %}>
+          {% include "community/_icon.html" with name="bell" %}<span>Notifications</span>{% if unread_notification_count %}<small class="community-notification-badge">{{ unread_notification_count }}</small>{% endif %}
+        </a>
         {% else %}
         <a href="{% url 'accounts:login' %}?next={% url 'community:bookmarks' %}">
           {% include "community/_icon.html" with name="bookmark" %}<span>Saved</span>
